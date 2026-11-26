@@ -1,0 +1,421 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taap — Your Professional Identity, Ready to Share</title>
+  <meta name="description" content="Showcase your services, skills, portfolio, and contact details in one professional profile. Share it anywhere or with one tap of your Taap NFC card." />
+  <meta name="theme-color" content="#C9E610" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="store.js"></script>
+  <script src="supabase.js"></script>
+  <script src="api.js"></script>
+  <style>
+    body { background: #080910; color: #F5F5F7; }
+    .hero-wrap {
+      padding: 72px 0 80px;
+      background: radial-gradient(ellipse 75% 50% at 50% 0%, rgba(201, 230, 16, 0.09) 0%, #080910 70%);
+      overflow: hidden;
+    }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center;
+    }
+    .hero-title {
+      font-family: var(--font-display); font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 800; line-height: 1.06; letter-spacing: -0.03em; margin-bottom: 20px;
+    }
+    .hero-sub {
+      font-size: 1.1rem; line-height: 1.7; color: #A1A3B5; max-width: 540px; margin-bottom: 32px;
+    }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
+    .surface-section { padding: 80px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+    .surface-alt { background: #12131D; }
+    .section-eyebrow {
+      display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #C9E610; margin-bottom: 10px;
+    }
+    .section-title {
+      font-family: var(--font-display); font-size: clamp(1.75rem, 3.5vw, 2.6rem);
+      font-weight: 800; letter-spacing: -0.02em; margin-bottom: 12px;
+    }
+    .clean-card {
+      background: #171824; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px; padding: 28px; transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .clean-card:hover { border-color: rgba(201, 230, 16, 0.35); transform: translateY(-2px); }
+    .nfc-card-physical {
+      width: 300px; height: 188px; border-radius: 16px;
+      background: linear-gradient(145deg, #1A1D2B 0%, #0A0B12 100%);
+      border: 1px solid rgba(255,255,255,0.14); padding: 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 20px 48px rgba(0,0,0,0.6); cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .nfc-card-physical:hover { transform: translateY(-4px); border-color: rgba(0, 174, 240, 0.5); }
+    .demo-tag {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 2px 8px; border-radius: 999px; background: rgba(0, 174, 240, 0.12);
+      color: #00AEF0; border: 1px solid rgba(0, 174, 240, 0.3); font-weight: 700;
+    }
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; text-align: center; }
+      .hero-sub { margin-left: auto; margin-right: auto; }
+      .hero-ctas { justify-content: center; }
+      .hero-stage-dual { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Public Navigation -->
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <a href="index.html" class="logo">
+          <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" />
+          <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" />
+        </a>
+
+        <div class="nav-links">
+          <a href="editor.html" style="color:#C9E610; font-weight:700;">Profile Builder</a>
+          <a href="#profiles">Explore Profiles</a>
+          <a href="features.html">Features</a>
+          <a href="cards.html">NFC Cards</a>
+          <a href="contact.html">Bulk & Teams</a>
+        </div>
+
+        <div class="nav-actions">
+          <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">☀️</button>
+          <div id="navDynamicAuth">
+            <a href="login.html" class="btn btn-ghost btn-sm">Sign In</a>
+          </div>
+          <a href="editor.html" class="btn btn-primary btn-sm">Build Your Profile</a>
+          <button class="mobile-toggle" onclick="toggleMobileNav()" aria-label="Toggle Navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="mobile-nav-drawer" id="mobileNavDrawer">
+      <a href="#profiles">Explore Profiles</a>
+      <a href="features.html">Features</a>
+      <a href="cards.html">NFC Cards</a>
+      <a href="contact.html">Bulk & Teams</a>
+      <div style="height:1px; background:rgba(255,255,255,0.08); margin:6px 0;"></div>
+      <div id="mobileDynamicAuth" style="display:flex; flex-direction:column; gap:8px;">
+        <a href="login.html" class="btn btn-ghost btn-sm" style="justify-content:center;">Sign In</a>
+      </div>
+      <a href="editor.html" class="btn btn-primary btn-sm" style="justify-content:center;">Build Your Profile</a>
+    </div>
+  </header>
+
+  <!-- 1. Hero Section -->
+  <section class="hero-wrap">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <span class="badge-nfc" style="margin-bottom:16px;">Taap Identity Ecosystem</span>
+          <h1 class="hero-title">Your professional identity, ready to share.</h1>
+          <p class="hero-sub">
+            Showcase your services, skills, portfolio, and contact details in one professional profile. Share it anywhere or let someone discover it with one tap of your Taap NFC card.
+          </p>
+
+          <!-- Upfront Interactive Profile Builder Launcher -->
+          <form onsubmit="launchProfileBuilder(event)" style="display:flex; align-items:center; gap:8px; background:#12131D; border:1px solid rgba(201,230,16,0.35); border-radius:14px; padding:6px 6px 6px 14px; max-width:480px; margin-bottom:20px; flex-wrap:wrap;">
+            <span style="font-size:0.85rem; color:#A1A3B5; font-weight:600; white-space:nowrap;">taap.com/</span>
+            <input type="text" id="heroHandleInput" placeholder="your-name" style="flex:1; min-width:120px; background:transparent; border:none; color:#F5F5F7; font-size:0.95rem; font-weight:600; outline:none;" />
+            <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap;">Start Building →</button>
+          </form>
+
+          <div class="hero-ctas">
+            <a href="editor.html" class="btn btn-primary btn-lg">Open Profile Builder Studio</a>
+            <a href="cards.html" class="btn btn-secondary btn-lg">Explore NFC Cards</a>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:20px; font-size:0.85rem; color:#A1A3B5;">
+            <span>✓ Permanent Profile URL</span>
+            <span>✓ Services & Transparent Rates</span>
+            <span>✓ 1-Tap NFC & QR Sharing</span>
+          </div>
+        </div>
+
+        <!-- Hero Visual: Smartphone + Physical NFC Card + Tap Interaction -->
+        <div class="hero-stage-dual">
+          <div class="nfc-card-physical" onclick="simulateNfcTap()" title="Click to tap NFC card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <img src="assets/logo-white.png" alt="taap" style="height:22px;" />
+              <div class="emv-chip"></div>
+            </div>
+            <div>
+              <span class="badge-nfc" style="font-size:0.65rem;">Official NFC Card</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+              <div>
+                <div style="font-weight:700; font-size:0.95rem;">SOFIA CHEN</div>
+                <div style="font-size:0.72rem; color:#A1A3B5;">Brand Identity Designer</div>
+              </div>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00AEF0" stroke-width="2.2" stroke-linecap="round"><path d="M6 9a6 6 0 0 1 6-6M6 15a12 12 0 0 1 12-12M6 21a18 18 0 0 1 18-18"/></svg>
+            </div>
+          </div>
+
+          <div class="tap-connector-bridge">
+            <button type="button" class="tap-pulse-btn" onclick="simulateNfcTap()" title="Simulate NFC Tap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9a6 6 0 0 1 6-6M6 15a12 12 0 0 1 12-12M6 21a18 18 0 0 1 18-18"/></svg>
+            </button>
+            <span style="font-size:0.68rem; color:#00AEF0; font-weight:700; text-transform:uppercase;">Tap to Open</span>
+          </div>
+
+          <div class="phone-mockup-frame" id="phoneMockupFrame">
+            <div class="phone-island"></div>
+            <div class="phone-screen-content" style="padding-bottom:14px;">
+              <div class="phone-cover-strip"></div>
+              <div class="phone-avatar-wrap">
+                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80" alt="Sofia Chen" />
+              </div>
+              <div class="phone-user-name">Sofia Chen <span style="color:#00AEF0;">✓</span></div>
+              <div class="phone-user-title">Brand Identity Designer</div>
+              <div style="margin-top:10px;">
+                <div class="phone-service-pill">
+                  <span style="color:#F5F5F7; font-weight:600;">Brand Identity</span>
+                  <span style="color:#C9E610; font-weight:700;">$85 / hr</span>
+                </div>
+                <div class="phone-service-pill">
+                  <span style="color:#F5F5F7; font-weight:600;">Design System</span>
+                  <span style="color:#C9E610; font-weight:700;">$2,500</span>
+                </div>
+              </div>
+              <a href="profile.html?u=sofia-chen" class="phone-action-btn" id="phoneMockupActionBtn">Save Contact (vCard)</a>
+              <div style="text-align:center; margin-top:6px;">
+                <a href="profile.html?u=sofia-chen" style="font-size:0.7rem; color:#00AEF0; text-decoration:none;">Open Full Sample Profile ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. How Taap Works -->
+  <section class="surface-section surface-alt">
+    <div class="container">
+      <div style="max-width:640px; margin-bottom:40px;">
+        <span class="section-eyebrow">How Taap Works</span>
+        <h2 class="section-title">From setup to instant connection in three steps.</h2>
+      </div>
+      <div class="grid grid-3" style="gap:24px;">
+        <div class="clean-card">
+          <div style="font-size:1.5rem; font-weight:800; color:#C9E610; margin-bottom:12px;">01</div>
+          <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:8px;">Create Your Profile</h3>
+          <p style="font-size:0.92rem; color:#A1A3B5; line-height:1.6;">Add your bio, services, pricing models, portfolio projects, skills, and contact links inside the Profile Builder Studio.</p>
+        </div>
+        <div class="clean-card">
+          <div style="font-size:1.5rem; font-weight:800; color:#C9E610; margin-bottom:12px;">02</div>
+          <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:8px;">Customize Your Identity & Order an NFC Card</h3>
+          <p style="font-size:0.92rem; color:#A1A3B5; line-height:1.6;">Choose your profile theme and order an official Taap NFC card (1–5 cards via checkout, or bulk for teams).</p>
+        </div>
+        <div class="clean-card">
+          <div style="font-size:1.5rem; font-weight:800; color:#C9E610; margin-bottom:12px;">03</div>
+          <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:8px;">Tap, Share, and Get Discovered</h3>
+          <p style="font-size:0.92rem; color:#A1A3B5; line-height:1.6;">Tap your card on any iOS or Android phone or share your permanent link and QR code. No app required for visitors.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Professional Features -->
+  <section class="surface-section">
+    <div class="container">
+      <div style="max-width:640px; margin-bottom:40px;">
+        <span class="section-eyebrow">Professional Features</span>
+        <h2 class="section-title">Everything you need to present your work.</h2>
+      </div>
+      <div class="grid grid-3" style="gap:20px;">
+        <div class="clean-card"><h3 style="font-size:1.05rem; font-weight:700; margin-bottom:6px;">Professional Profile</h3><p style="font-size:0.88rem; color:#A1A3B5; line-height:1.6;">Custom themes, typography, layout controls, and a permanent shareable URL.</p></div>
+        <div class="clean-card"><h3 style="font-size:1.05rem; font-weight:700; margin-bottom:6px;">Portfolio Showcase</h3><p style="font-size:0.88rem; color:#A1A3B5; line-height:1.6;">Present case studies, project thumbnails, video links, and live project URLs.</p></div>
+        <div class="clean-card"><h3 style="font-size:1.05rem; font-weight:700; margin-bottom:6px;">Services & Rates</h3><p style="font-size:0.88rem; color:#A1A3B5; line-height:1.6;">List hourly, fixed, project-based, starting-from, or custom quote offerings.</p></div>
+        <div class="clean-card"><h3 style="font-size:1.05rem; font-weight:700; margin-bottom:6px;">Skills & Specialties</h3><p style="font-size:0.88rem; color:#A1A3B5; line-height:1.6;">Display your tools, industry expertise, and capabilities as structured tags.</p></div>
+        <div class="clean-card"><h3 style="font-size:1.05rem; font-weight:700; margin-bottom:6px;">Contact & vCard Sharing</h3><p style="font-size:0.88rem; color:#A1A3B5; line-height:1.6;">One-click vCard contact downloads for iOS, Android, and desktop address books.</p></div>
+        <div class="clean-card"><h3 style="font-size:1.05rem; font-weight:700; margin-bottom:6px;">NFC & QR Integration</h3><p style="font-size:0.88rem; color:#A1A3B5; line-height:1.6;">Physical NFC cards and QR codes resolve to the same permanent URL—edits update automatically.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Product Demonstration -->
+  <section class="surface-section surface-alt">
+    <div class="container">
+      <div class="clean-card" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:32px; align-items:center;">
+        <div>
+          <span class="badge-nfc" style="margin-bottom:12px;">Hardware + Digital Sync</span>
+          <h2 class="section-title" style="font-size:1.85rem;">One physical card. Always up to date.</h2>
+          <p style="color:#A1A3B5; line-height:1.65; margin-bottom:20px;">
+            Your Taap NFC card points directly to your permanent profile URL. Update your phone number, services, rates, or portfolio anytime in the Studio without ever reprogramming your card.
+          </p>
+          <a href="editor.html" class="btn btn-primary btn-sm">Try Profile Builder</a>
+        </div>
+        <div style="background:#080910; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:24px;">
+          <div style="font-size:0.78rem; color:#A1A3B5; margin-bottom:10px;">Destination Resolution</div>
+          <div style="font-family:monospace; font-size:0.85rem; color:#00AEF0; margin-bottom:12px;">NFC Card TAAP-8849-NY → profile.html?u=sofia-chen</div>
+          <div style="font-size:0.82rem; color:#A1A3B5;">✓ No app required • ✓ Instant browser load • ✓ QR fallback</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Lifetime Membership -->
+  <section class="surface-section">
+    <div class="container">
+      <div class="clean-card" style="border-color:rgba(201,230,16,0.3); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px;">
+        <div style="max-width:680px;">
+          <span class="section-eyebrow">Lifetime Membership</span>
+          <h2 class="section-title" style="font-size:1.85rem;">One card purchase. Lifetime profile access.</h2>
+          <p style="color:#A1A3B5; line-height:1.65;">
+            Official Taap NFC card customers receive permanent lifetime profile access with zero recurring subscriptions or advertisements, activated upon manual payment verification (Telebirr, CBE Birr, or Bank Transfer) and Super Admin approval.
+          </p>
+        </div>
+        <a href="checkout.html" class="btn btn-primary">Order NFC Card</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Professional Profiles (Sample Demonstration) -->
+  <section class="surface-section surface-alt" id="profiles">
+    <div class="container">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:32px;">
+        <div>
+          <span class="section-eyebrow">Example Identities</span>
+          <h2 class="section-title">Explore Professional Profiles</h2>
+          <p style="color:#A1A3B5;">Sample demonstration profiles showcasing how different professionals present their work on Taap.</p>
+        </div>
+        <a href="editor.html" class="btn btn-secondary btn-sm">Create Yours</a>
+      </div>
+      <div id="featuredMembersGrid" class="grid grid-3" style="gap:20px;"></div>
+    </div>
+  </section>
+
+  <!-- 7. Bulk & Teams -->
+  <section class="surface-section">
+    <div class="container">
+      <div class="clean-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:24px;">
+        <div style="max-width:620px;">
+          <span class="section-eyebrow">Bulk & Teams</span>
+          <h2 class="section-title" style="font-size:1.85rem;">Equip your entire organization.</h2>
+          <p style="color:#A1A3B5; line-height:1.65;">
+            Ordering more than 5 NFC cards? Request bulk pricing, custom corporate branding, and team identity management.
+          </p>
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="contact.html?type=bulk" class="btn btn-primary">Bulk Inquiries</a>
+          <a href="https://wa.me/251911002233" target="_blank" class="btn btn-secondary">WhatsApp Sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Final CTA -->
+  <section class="surface-section surface-alt" style="text-align:center;">
+    <div class="container" style="max-width:680px;">
+      <h2 class="section-title" style="font-size:clamp(2rem, 4.5vw, 3.2rem);">Own Your Professional Identity.</h2>
+      <p style="color:#A1A3B5; font-size:1.05rem; margin-bottom:28px;">
+        One profile. Every connection. Your professional identity.
+      </p>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <a href="editor.html" class="btn btn-primary btn-lg">Build Your Profile</a>
+        <a href="checkout.html" class="btn btn-secondary btn-lg">Order NFC Card</a>
+        <a href="contact.html?type=bulk" class="btn btn-ghost btn-lg">Bulk Orders</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">
+          <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" />
+          <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" />
+        </a>
+        <p class="footer-tagline">Your professional identity, ready to share.</p>
+      </div>
+      <div class="footer-links-group">
+        <div class="footer-col">
+          <div class="footer-heading">Platform</div>
+          <a href="editor.html">Profile Builder</a>
+          <a href="features.html">Features</a>
+          <a href="cards.html">NFC Cards</a>
+          <a href="checkout.html">Order Card (1–5)</a>
+        </div>
+        <div class="footer-col">
+          <div class="footer-heading">Account</div>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="login.html">Sign In (OTP)</a>
+          <a href="contact.html">Bulk & Teams</a>
+          <a href="admin.html">Super Admin</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <div>© 2026 Taap Technologies. All rights reserved.</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function launchProfileBuilder(e) {
+      e.preventDefault();
+      const raw = document.getElementById("heroHandleInput").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+      window.location.href = raw ? `editor.html?handle=${encodeURIComponent(raw)}` : "editor.html";
+    }
+
+    function simulateNfcTap() {
+      const phone = document.getElementById("phoneMockupFrame");
+      const btn = document.getElementById("phoneMockupActionBtn");
+      if (!phone) return;
+      phone.style.transform = "scale(1.03)";
+      phone.style.boxShadow = "0 0 40px rgba(0, 174, 240, 0.45)";
+      if (btn) btn.textContent = "Profile Opened via NFC ✓";
+      setTimeout(() => {
+        phone.style.transform = "none";
+        phone.style.boxShadow = "0 30px 80px rgba(0, 0, 0, 0.8)";
+        if (btn) btn.textContent = "Save Contact (vCard)";
+      }, 1200);
+    }
+
+    async function loadFeaturedProfiles() {
+      const res = await window.bytaapAPI.getProfessionals();
+      const container = document.getElementById("featuredMembersGrid");
+      if (!container || !res.ok) return;
+      const members = res.data.slice(0, 3);
+      container.innerHTML = members.map(m => `
+        <div class="clean-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <img src="${m.avatar}" alt="${m.name}" style="width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #C9E610;" />
+                <div>
+                  <div style="font-weight:700; font-size:1rem;">${m.name}</div>
+                  <div style="font-size:0.8rem; color:#A1A3B5;">${m.title}</div>
+                </div>
+              </div>
+              <span class="demo-tag">Sample</span>
+            </div>
+            <p style="font-size:0.86rem; color:#A1A3B5; line-height:1.55; margin-bottom:16px;">${m.bio || ''}</p>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.08); padding-top:14px;">
+            <span class="card-code-mono" style="font-size:0.72rem;">${m.nfcCardCode || 'DEMO-PROFILE'}</span>
+            <a href="profile.html?u=${m.slug}" class="btn btn-secondary btn-sm">View Sample ↗</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadFeaturedProfiles();
+      if (typeof updateGlobalNavAuth === "function") updateGlobalNavAuth();
+    });
+  </script>
+</body>
+</html>

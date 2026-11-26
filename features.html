@@ -1,0 +1,272 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lifetime Membership Features — Taap</title>
+  <meta name="description"
+    content="Discover everything included in the official Taap NFC Lifetime Membership. Zero monthly fees, unlimited portfolio & links, video embeds, and manual payment verification." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="store.js"></script>
+  <script src="supabase.js"></script>
+  <script src="api.js"></script>
+  <style>
+    .feature-hero {
+      padding: 50px 0 50px;
+      text-align: center;
+      position: relative;
+    }
+
+    .feature-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: var(--space-6);
+      margin: var(--space-12) 0;
+    }
+
+    .feat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r-2xl);
+      padding: var(--space-8);
+      transition: all var(--duration);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feat-box:hover {
+      border-color: rgba(201, 230, 16, 0.4);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(201, 230, 16, 0.12);
+    }
+
+    .feat-icon-bubble {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--r-lg);
+      background: rgba(201, 230, 16, 0.12);
+      border: 1px solid rgba(201, 230, 16, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #C9E610;
+      margin-bottom: var(--space-5);
+    }
+
+    .feat-heading {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.25rem;
+      margin-bottom: var(--space-2);
+    }
+
+    .feat-text {
+      color: var(--text-secondary);
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Unified Sticky Header -->
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <a href="index.html" class="logo">
+          <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" />
+          <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" />
+        </a>
+
+        <div class="nav-links">
+          <a href="index.html#profiles">Explore Profiles</a>
+          <a href="features.html" class="active">Features</a>
+          <a href="cards.html">NFC Cards</a>
+          <a href="contact.html">Bulk & Teams</a>
+        </div>
+
+        <div class="nav-actions">
+          <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">☀️</button>
+          <div id="navDynamicAuth">
+            <a href="login.html" class="btn btn-ghost btn-sm">Sign In (OTP)</a>
+          </div>
+          <a href="editor.html" class="btn btn-primary btn-sm">Build Profile</a>
+          <button class="mobile-toggle" onclick="toggleMobileNav()" aria-label="Toggle Navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav-drawer" id="mobileNavDrawer">
+      <a href="editor.html">⚡ Profile Builder Studio</a>
+      <a href="checkout.html">🛍️ Order NFC Card (1–5)</a>
+      <a href="contact.html">🏢 Bulk Orders (>5 Cards)</a>
+      <div style="height: 1px; background: var(--border); margin: 6px 0;"></div>
+      <div id="mobileDynamicAuth" style="display: flex; gap: 8px; flex-direction: column;">
+        <a href="login.html" class="btn btn-ghost btn-sm" style="justify-content: center;">Sign In (OTP)</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="feature-hero">
+    <div class="container" style="max-width: 820px;">
+      <span class="badge-lifetime">One Card • Eternal Access</span>
+      <h1 style="font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3.5rem); font-weight: 800; margin: var(--space-4) 0; letter-spacing: -0.02em;">
+        Everything Included in Your <br/><span style="color:#C9E610;">NFC Lifetime Membership</span>
+      </h1>
+      <p style="color: var(--text-secondary); font-size: 1.1rem; line-height: 1.7;">
+        When you purchase an official Taap NFC card, you receive lifetime digital profile access.
+        No monthly recurring charges. Super Admin manually verifies payment via Telebirr, CBE Birr, or Bank Transfer to
+        grant unconditional lifetime credentials.
+      </p>
+    </div>
+  </section>
+
+  <!-- Features Grid -->
+  <section class="section">
+    <div class="container">
+      <div class="feature-card-grid">
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">♾️</div>
+          <h3 class="feat-heading">Lifetime Account Access</h3>
+          <p class="feat-text">
+            Your Taap profile never expires. Pay once for your official NFC card and maintain complete ownership of
+            your digital card link and presence indefinitely.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">🚫</div>
+          <h3 class="feat-heading">No Recurring Subscriptions</h3>
+          <p class="feat-text">
+            Never worry about monthly bills, recurring invoices, or surprise renewals. We reject the subscription
+            fatigue model for physical NFC identity cards.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">🛡️</div>
+          <h3 class="feat-heading">Zero Advertisements</h3>
+          <p class="feat-text">
+            Your public profile is 100% ad-free. No platform branding banners, third-party trackers, or sponsored links
+            disrupting your client experience.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">🔗</div>
+          <h3 class="feat-heading">Unlimited Social Links</h3>
+          <p class="feat-text">
+            Add as many channels as you want: LinkedIn, GitHub, Instagram, Behance, X, Telegram, WhatsApp, YouTube,
+            custom websites, and payment links with custom icons.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">🎨</div>
+          <h3 class="feat-heading">Unlimited Portfolio Projects</h3>
+          <p class="feat-text">
+            Showcase your best creative work directly on your profile. Upload high-res project thumbnails, descriptions,
+            deliverables, and external case study links.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">🎬</div>
+          <h3 class="feat-heading">Embedded Video Showcases</h3>
+          <p class="feat-text">
+            Embed YouTube reels, Vimeo showreels, or Loom introduction clips directly inside your digital card. Let
+            clients watch your intro without leaving the page.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">📄</div>
+          <h3 class="feat-heading">One-Click CV & Resume Download</h3>
+          <p class="feat-text">
+            Allow recruiters and partners to download your up-to-date resume or company profile PDF directly with a
+            dedicated download action button.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">✨</div>
+          <h3 class="feat-heading">Premium Identity Features</h3>
+          <p class="feat-text">
+            Get the verified Taap badge, custom QR code generation, dark/light theme switcher, animated cover photo,
+            and direct Apple/Android vCard saving.
+          </p>
+        </div>
+
+        <div class="feat-box">
+          <div class="feat-icon-bubble">🚀</div>
+          <h3 class="feat-heading">Future Platform Updates</h3>
+          <p class="feat-text">
+            As Taap evolves with new features, analytics, and software upgrades, your lifetime membership receives all
+            future enhancements at no additional cost.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Callout CTA -->
+      <div class="card p-8 text-center" style="border: 1px solid rgba(201, 230, 16, 0.4); border-radius: var(--r-2xl); background: radial-gradient(circle at 50% 50%, rgba(201, 230, 16, 0.1) 0%, transparent 80%); margin-top: var(--space-12);">
+        <h2 style="font-size: 2rem; margin-bottom: var(--space-3);">Ready to Claim Your Lifetime Identity?</h2>
+        <p class="text-secondary" style="max-width: 580px; margin: 0 auto var(--space-6); font-size: 1rem;">
+          Order between 1 and 5 official Taap NFC cards now. Verified manually via Telebirr, CBE Birr, or Bank
+          Transfer.
+        </p>
+        <div class="flex justify-center gap-4">
+          <a href="checkout.html" class="btn btn-primary btn-lg">Order Your Card (Standard Checkout)</a>
+          <a href="contact.html?type=bulk" class="btn btn-secondary btn-lg">Order Bulk (> 5 Cards)</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">
+          <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" />
+          <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" />
+        </a>
+        <p class="footer-tagline">Official NFC-Powered Digital Identity Platform.</p>
+      </div>
+      <div class="footer-links-group">
+        <div class="footer-col">
+          <div class="footer-heading">Navigation</div>
+          <a href="index.html">Home</a>
+          <a href="cards.html">NFC Hardware</a>
+          <a href="checkout.html">Checkout</a>
+        </div>
+        <div class="footer-col">
+          <div class="footer-heading">Admin</div>
+          <a href="admin.html">Super Admin Console</a>
+          <a href="dashboard.html">User Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+
+</html>

@@ -1,0 +1,298 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passwordless Sign In — Taap</title>
+  <meta name="description" content="Passwordless OTP access to your Taap profile. No passwords required." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="store.js"></script>
+  <script src="supabase.js"></script>
+  <script src="api.js"></script>
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: var(--space-8) var(--space-4);
+      background: radial-gradient(ellipse 70% 60% at 50% 20%, rgba(201, 230, 16, 0.12) 0%, var(--bg-primary) 70%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-2xl);
+      padding: var(--space-8);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+    .otp-code-input {
+      letter-spacing: 0.35em;
+      font-size: 1.75rem;
+      font-weight: 800;
+      text-align: center;
+      font-family: monospace;
+      color: #C9E610;
+      background: rgba(0,0,0,0.3);
+      border: 2px solid rgba(201, 230, 16, 0.4);
+      border-radius: var(--r-lg);
+      padding: 12px;
+      width: 100%;
+    }
+    .otp-code-input:focus {
+      outline: none;
+      border-color: #C9E610;
+      box-shadow: 0 0 20px rgba(201, 230, 16, 0.3);
+    }
+    .otp-banner {
+      background: rgba(201, 230, 16, 0.12);
+      border: 1px solid rgba(201, 230, 16, 0.35);
+      border-radius: var(--r-lg);
+      padding: 12px 16px;
+      margin-bottom: var(--space-5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .quick-roles {
+      margin-top: var(--space-6);
+      padding-top: var(--space-5);
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+    .quick-role-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--r-full);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      margin: 4px;
+      transition: all var(--duration-fast);
+    }
+    .quick-role-btn:hover {
+      background: rgba(201, 230, 16, 0.14);
+      border-color: #C9E610;
+      color: #C9E610;
+    }
+  </style>
+</head>
+<body class="auth-page">
+
+  <!-- Logo Header -->
+  <div style="text-align: center; margin-bottom: var(--space-6);">
+    <a href="index.html" class="logo" style="justify-content: center; margin-bottom: var(--space-3);">
+      <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" style="height: 48px; max-width: 170px;" />
+      <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" style="height: 48px; max-width: 170px;" />
+    </a>
+    <div style="font-size: 0.875rem; color: var(--text-muted);">The Modern NFC Work Profile & Lifetime Membership</div>
+  </div>
+
+  <div class="auth-card">
+    <!-- STEP 1: ENTER EMAIL -->
+    <div id="stepEmailSection">
+      <div style="margin-bottom: var(--space-5); text-align: center;">
+        <h1 style="font-size: 1.5rem; font-weight: 800; font-family: var(--font-display);">Passwordless Sign In</h1>
+        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;">
+          No passwords needed. Enter your email and we'll send a 6-digit verification code.
+        </p>
+      </div>
+
+      <form id="emailForm" onsubmit="handleSendOtp(event)">
+        <div class="form-group" style="margin-bottom: var(--space-5);">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="inputEmail" class="form-control" placeholder="name@domain.com" required autofocus />
+        </div>
+
+        <button type="submit" id="btnSendOtp" class="btn btn-primary btn-lg" style="width: 100%;">
+          Send Verification Code →
+        </button>
+      </form>
+    </div>
+
+    <!-- STEP 2: ENTER OTP CODE -->
+    <div id="stepOtpSection" style="display: none;">
+      <div style="margin-bottom: var(--space-5); text-align: center;">
+        <h1 style="font-size: 1.5rem; font-weight: 800; font-family: var(--font-display);">Verify Your Code</h1>
+        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;">
+          Enter the 6-digit code sent to <strong id="displayTargetEmail" style="color:#C9E610;"></strong>
+        </p>
+      </div>
+
+      <!-- Generated Code Banner -->
+      <div class="otp-banner" id="otpNoticeBanner">
+        <div style="font-size: 0.8125rem;">
+          <span style="color:var(--text-muted);">Verification Code:</span>
+          <strong id="displayActiveCode" style="color:#C9E610; font-size:1.1rem; letter-spacing:1px; margin-left:4px;"></strong>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="autoFillOtp()" style="font-size: 0.75rem; padding: 4px 10px;">
+          Auto-fill Code
+        </button>
+      </div>
+
+      <form id="otpForm" onsubmit="handleVerifyOtp(event)">
+        <div class="form-group" style="margin-bottom: var(--space-5);">
+          <label class="form-label" style="text-align: center; display: block;">6-Digit Verification Code</label>
+          <input type="text" id="inputOtp" class="otp-code-input" maxlength="6" placeholder="••••••" required />
+        </div>
+
+        <button type="submit" id="btnVerifyOtp" class="btn btn-primary btn-lg" style="width: 100%; margin-bottom: var(--space-3);">
+          Verify & Sign In
+        </button>
+
+        <div class="flex justify-between" style="font-size: 0.8rem;">
+          <a href="#" onclick="resendCode(); return false;" style="color: var(--text-secondary);">Resend Code</a>
+          <a href="#" onclick="backToEmail(); return false;" style="color: #C9E610;">Change Email</a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Quick Role Switcher for Instant Testing -->
+    <div class="quick-roles">
+      <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px;">Instant 1-Click Access:</div>
+      <button type="button" class="quick-role-btn" onclick="instantLogin('admin@taap.com')">
+        👑 Super Admin
+      </button>
+      <button type="button" class="quick-role-btn" onclick="instantLogin('sofia@sofiac.com')">
+        ✨ Sofia Chen (Lifetime User)
+      </button>
+      <button type="button" class="quick-role-btn" onclick="instantLogin('dawit@bekeleconsult.com')">
+        👤 Dawit Bekele (Pending User)
+      </button>
+      <button type="button" class="quick-role-btn" onclick="instantLogin('alex.creator@taap.com')">
+        🚀 New User (Auto-Register)
+      </button>
+    </div>
+  </div>
+
+  <div style="margin-top: var(--space-6); text-align: center; font-size: 0.85rem; color: var(--text-muted);">
+    <a href="index.html" style="color: var(--text-secondary); text-decoration: none;">← Back to Homepage</a>
+  </div>
+
+  <script>
+    let activeEmail = "";
+    let lastGeneratedCode = "";
+
+    async function handleSendOtp(e) {
+      if (e) e.preventDefault();
+      const email = document.getElementById("inputEmail").value.trim();
+      if (!email) return;
+
+      const btn = document.getElementById("btnSendOtp");
+      btn.disabled = true;
+      btn.textContent = "Sending code...";
+
+      try {
+        const res = await window.bytaapAPI.sendOtp(email);
+        if (res.ok) {
+          activeEmail = email;
+          lastGeneratedCode = res.data.code;
+          
+          document.getElementById("displayTargetEmail").textContent = email;
+          document.getElementById("displayActiveCode").textContent = res.data.code;
+          
+          document.getElementById("stepEmailSection").style.display = "none";
+          document.getElementById("stepOtpSection").style.display = "block";
+          
+          const otpInput = document.getElementById("inputOtp");
+          otpInput.value = "";
+          otpInput.focus();
+        } else {
+          alert(res.error || "Failed to send code.");
+        }
+      } catch (err) {
+        alert(err.message || "An error occurred.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send Verification Code →";
+      }
+    }
+
+    function autoFillOtp() {
+      document.getElementById("inputOtp").value = lastGeneratedCode;
+      document.getElementById("inputOtp").focus();
+    }
+
+    async function handleVerifyOtp(e) {
+      if (e) e.preventDefault();
+      const code = document.getElementById("inputOtp").value.trim();
+      if (!code) return;
+
+      const btn = document.getElementById("btnVerifyOtp");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      try {
+        const res = await window.bytaapAPI.verifyOtp(activeEmail, code);
+        if (res.ok) {
+          const user = res.data.session.user;
+          btn.textContent = "✓ Verified! Loading...";
+          
+          setTimeout(() => {
+            if (user.role === "admin") {
+              window.location.href = "admin.html";
+            } else if (res.data.isNewUser) {
+              // New user goes straight to Profile Builder to set up services and rates!
+              window.location.href = "editor.html?new=1";
+            } else {
+              window.location.href = "editor.html";
+            }
+          }, 400);
+        } else {
+          alert(res.error || "Invalid code.");
+          btn.disabled = false;
+          btn.textContent = "Verify & Sign In";
+        }
+      } catch (err) {
+        alert(err.message || "Verification failed.");
+        btn.disabled = false;
+        btn.textContent = "Verify & Sign In";
+      }
+    }
+
+    function resendCode() {
+      handleSendOtp(null);
+    }
+
+    function backToEmail() {
+      document.getElementById("stepOtpSection").style.display = "none";
+      document.getElementById("stepEmailSection").style.display = "block";
+      document.getElementById("inputEmail").focus();
+    }
+
+    // Instant 1-Click Access for Reviewers
+    async function instantLogin(email) {
+      document.getElementById("inputEmail").value = email;
+      const res = await window.bytaapAPI.sendOtp(email);
+      if (res.ok) {
+        activeEmail = email;
+        lastGeneratedCode = res.data.code;
+        // Auto-verify immediately
+        const verifyRes = await window.bytaapAPI.verifyOtp(email, res.data.code);
+        if (verifyRes.ok) {
+          const user = verifyRes.data.session.user;
+          if (user.role === "admin") {
+            window.location.href = "admin.html";
+          } else if (verifyRes.data.isNewUser) {
+            window.location.href = "editor.html?new=1";
+          } else {
+            window.location.href = "editor.html";
+          }
+        }
+      }
+    }
+  </script>
+</body>
+</html>

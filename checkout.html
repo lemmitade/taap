@@ -1,0 +1,720 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — Official Taap NFC Card & Lifetime Access</title>
+  <meta name="description" content="Order 1–5 official Taap NFC cards with lifetime membership included. Pay securely via Telebirr, CBE Birr, or Bank Transfer." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="store.js"></script>
+  <script src="supabase.js"></script>
+  <script src="api.js"></script>
+  <style>
+    .checkout-wrap {
+      padding: 40px 0 80px;
+    }
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: var(--space-8);
+      align-items: start;
+    }
+    .step-number {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #C9E610;
+      color: #080C02;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      margin-right: 8px;
+    }
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+    .qty-btn {
+      width: 44px;
+      height: 44px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--duration-fast);
+    }
+    .qty-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .qty-input {
+      width: 60px;
+      height: 44px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 1.1rem;
+      font-weight: 700;
+      font-family: var(--font-display);
+    }
+    .order-summary-card {
+      position: sticky;
+      top: 90px;
+    }
+    @media (max-width: 900px) {
+      .checkout-grid { grid-template-columns: 1fr; }
+      .order-summary-card { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Unified Sticky Header -->
+  <header class="site-header">
+    <nav class="navbar">
+      <div class="container navbar-inner">
+        <a href="index.html" class="logo">
+          <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" />
+          <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" />
+        </a>
+
+        <div class="nav-links">
+          <a href="index.html#profiles">Explore Profiles</a>
+          <a href="features.html">Features</a>
+          <a href="cards.html">NFC Cards</a>
+          <a href="contact.html">Bulk & Teams</a>
+        </div>
+
+        <div class="nav-actions">
+          <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">☀️</button>
+          <div id="navDynamicAuth">
+            <a href="login.html" class="btn btn-ghost btn-sm">Sign In (OTP)</a>
+          </div>
+          <a href="editor.html" class="btn btn-primary btn-sm">Build Profile</a>
+          <button class="mobile-toggle" onclick="toggleMobileNav()" aria-label="Toggle Navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav-drawer" id="mobileNavDrawer">
+      <a href="editor.html">⚡ Profile Builder Studio</a>
+      <a href="checkout.html" class="active">🛍️ Order NFC Card (1–5)</a>
+      <a href="contact.html">🏢 Bulk Orders (>5 Cards)</a>
+      <div style="height: 1px; background: var(--border); margin: 6px 0;"></div>
+      <div id="mobileDynamicAuth" style="display: flex; gap: 8px; flex-direction: column;">
+        <a href="login.html" class="btn btn-ghost btn-sm" style="justify-content: center;">Sign In (OTP)</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Checkout Container -->
+  <main class="checkout-wrap">
+    <div class="container">
+      <div style="margin-bottom: var(--space-8);">
+        <span class="badge-lifetime">Standard Order (1–5 Cards)</span>
+        <h1 style="font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 800; margin: var(--space-2) 0;">
+          Order Official Taap NFC Card
+        </h1>
+        <p class="text-secondary" style="font-size: 1rem;">
+          Includes guaranteed permanent NFC Lifetime Membership. Verified manually by Super Admin.
+        </p>
+      </div>
+
+      <div class="checkout-grid">
+        <!-- Left: Form Steps -->
+        <div>
+          <!-- STEP 1: Card Configuration -->
+          <div class="card p-6" style="border-radius: var(--r-2xl); margin-bottom: var(--space-6);">
+            <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
+              <span class="step-number">1</span> Select Card Finish & Quantity
+            </h2>
+
+            <div class="form-group" style="margin-bottom: var(--space-5);">
+              <label class="form-label" style="font-weight: 600;">Choose Hardware Model</label>
+              <div class="grid grid-2" style="gap: var(--space-3);" id="modelSelector">
+                <label class="payment-method-card selected" style="cursor: pointer;">
+                  <input type="radio" name="cardModel" value="Matte Black Metal" checked style="display: none;" onchange="updateSelectedModel(this)">
+                  <div class="payment-method-icon">⬛</div>
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Matte Black Metal</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Stainless steel • Ultra matte</div>
+                  </div>
+                </label>
+
+                <label class="payment-method-card" style="cursor: pointer;">
+                  <input type="radio" name="cardModel" value="Silver Chrome" style="display: none;" onchange="updateSelectedModel(this)">
+                  <div class="payment-method-icon">🔲</div>
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Silver Chrome</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Mirror reflection • Solid core</div>
+                  </div>
+                </label>
+
+                <label class="payment-method-card" style="cursor: pointer;">
+                  <input type="radio" name="cardModel" value="Brushed Gold" style="display: none;" onchange="updateSelectedModel(this)">
+                  <div class="payment-method-icon" style="color: #f59e0b;">🪙</div>
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Brushed Gold</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">24K finish • Executive tier</div>
+                  </div>
+                </label>
+
+                <label class="payment-method-card" style="cursor: pointer;">
+                  <input type="radio" name="cardModel" value="Cyber Frost" style="display: none;" onchange="updateSelectedModel(this)">
+                  <div class="payment-method-icon" style="color: #38c5f8;">❄️</div>
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.95rem;">Cyber Frost</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Frosted acrylic • Visible coil</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Quantity Selector (1-5 Standard Checkout) -->
+            <div class="form-group">
+              <label class="form-label" style="font-weight: 600;">Quantity (Standard Checkout: 1 – 5 Cards)</label>
+              <div class="flex items-center gap-4" style="flex-wrap: wrap;">
+                <div class="qty-stepper">
+                  <button type="button" class="qty-btn" onclick="adjustQuantity(-1)">−</button>
+                  <input type="number" id="cardQuantityInput" class="qty-input" value="1" min="1" max="20" onchange="onQuantityChange()">
+                  <button type="button" class="qty-btn" onclick="adjustQuantity(1)">+</button>
+                </div>
+                <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                  3,500 ETB / card • Each card unlocks full Lifetime Access
+                </div>
+              </div>
+            </div>
+
+            <!-- BULK ORDER INTERCEPTION NOTICE -->
+            <!-- Triggered when quantity > 5 as explicitly required -->
+            <div id="bulkOrderNotice" class="bulk-order-callout" style="display: none;">
+              <div class="bulk-order-title">
+                <span>🏢</span> Ordering more than 5 NFC cards?
+              </div>
+              <div class="bulk-order-desc">
+                <strong>"Ordering more than 5 NFC cards? Contact us for bulk pricing, custom branding, and business solutions."</strong>
+              </div>
+              <p style="font-size: 0.875rem; color: var(--text-muted); margin-top: 4px;">
+                Standard checkout is disabled for bulk orders above 5 cards. Please submit a direct inquiry below:
+              </p>
+              <div class="bulk-order-actions">
+                <a href="contact.html?type=bulk&qty=10" class="btn btn-primary btn-sm">Contact Us</a>
+                <a href="https://wa.me/251911002233?text=Hello%20Taap%20Team%2C%20we%20want%20to%20place%20a%20bulk%20order%20for%20NFC%20cards." target="_blank" class="btn btn-secondary btn-sm">
+                  WhatsApp
+                </a>
+                <a href="mailto:orders@taap.com?subject=Bulk%20NFC%20Card%20Order" class="btn btn-ghost btn-sm">
+                  Email
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: Customer & Delivery Details -->
+          <div class="card p-6" style="border-radius: var(--r-2xl); margin-bottom: var(--space-6);" id="stepCustomerDetails">
+            <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
+              <span class="step-number">2</span> Customer & Delivery Information
+            </h2>
+
+            <div class="grid grid-2" style="gap: var(--space-4); margin-bottom: var(--space-4);">
+              <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" id="custFullName" class="form-control" placeholder="e.g. Dawit Bekele" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email Address *</label>
+                <input type="email" id="custEmail" class="form-control" placeholder="dawit@example.com" required />
+              </div>
+            </div>
+
+            <div class="grid grid-2" style="gap: var(--space-4); margin-bottom: var(--space-4);">
+              <div class="form-group">
+                <label class="form-label">Phone Number *</label>
+                <input type="tel" id="custPhone" class="form-control" placeholder="+251 911 002233" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Name to Laser Engrave on Card *</label>
+                <input type="text" id="custCustomName" class="form-control" placeholder="e.g. DAWIT BEKELE" />
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: var(--space-4);">
+              <label class="form-label">Delivery Address *</label>
+              <textarea id="custDeliveryAddress" class="form-control" rows="2" placeholder="Street, Building/Office, Sub-city, City (e.g. Bole Medhanialem, Edna Mall Tower 5th Fl, Addis Ababa)" required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Customization Notes (Optional)</label>
+              <input type="text" id="custCustomNotes" class="form-control" placeholder="e.g. Custom title line, secondary logo, or specific packaging instructions" />
+            </div>
+          </div>
+
+          <!-- STEP 3: Manual Payment Instructions & Verification Submission -->
+          <div class="card p-6" style="border-radius: var(--r-2xl);" id="stepPayment">
+            <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
+              <span class="step-number">3</span> Manual Payment Verification
+            </h2>
+
+            <p class="text-secondary" style="font-size: 0.9375rem; margin-bottom: var(--space-4);">
+              Select your payment method below. Instructions and account details are dynamically maintained by Taap administration.
+            </p>
+
+            <!-- Dynamic Payment Methods (Telebirr, CBE Birr, Bank transfer) -->
+            <label class="form-label" style="font-weight: 600;">Payment Method</label>
+            <div id="paymentMethodsList" class="payment-methods-grid">
+              <!-- Loaded dynamically from payment_settings -->
+            </div>
+
+            <!-- Dynamic Payment Instructions Card -->
+            <div id="paymentInstructionsContainer" class="payment-instructions-box">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-4);">
+                <div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Payment Channel</div>
+                  <div id="instMethodTitle" style="font-size: 1.2rem; font-weight: 700; color: #C9E610;">Telebirr</div>
+                  <div id="instAccountName" style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 2px;">Recipient: Taap Technologies</div>
+                </div>
+                <div style="text-align: right;">
+                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Account / Till Number</div>
+                  <div id="instAccountNumber" style="font-family: monospace; font-size: 1.15rem; font-weight: 700; color: #fff;">0911002233</div>
+                </div>
+              </div>
+
+              <div id="instSteps" style="white-space: pre-line; font-size: 0.875rem; line-height: 1.6; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: var(--space-3);">
+                <!-- Dynamic steps rendered here -->
+              </div>
+            </div>
+
+            <!-- Transaction Reference & Screenshot Proof Upload -->
+            <div class="form-group" style="margin-top: var(--space-6);">
+              <label class="form-label" style="font-weight: 600;">Transaction / Reference Number *</label>
+              <input type="text" id="payTransactionId" class="form-control" placeholder="e.g. TEL-98234-8849 or CBE-8819203" required />
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Enter the exact reference ID provided in your payment SMS / receipt.</div>
+            </div>
+
+            <div class="form-group" style="margin-top: var(--space-5);">
+              <label class="form-label" style="font-weight: 600;">Upload Payment Screenshot / Transfer Slip *</label>
+              <div class="screenshot-upload-dropzone" id="screenshotDropzone" onclick="document.getElementById('screenshotFileInput').click()">
+                <div style="font-size: 2rem; margin-bottom: 6px;">📷</div>
+                <div style="font-weight: 600; font-size: 0.95rem;">Click to upload or drag screenshot here</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">PNG, JPG, or JPEG (Max 10MB)</div>
+                <input type="file" id="screenshotFileInput" accept="image/*" style="display: none;" onchange="handleScreenshotFile(this.files[0])" />
+              </div>
+              
+              <!-- Live Preview Area -->
+              <div id="screenshotPreviewWrapper" style="display: none; text-align: center; margin-top: var(--space-3);">
+                <img id="screenshotPreviewImg" class="screenshot-preview-thumb" src="" alt="Payment Screenshot Preview" />
+                <div style="margin-top: 6px;">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="clearScreenshot()">Remove Screenshot</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: var(--r-lg); padding: var(--space-4); margin-top: var(--space-6); font-size: 0.8125rem; color: #fbbf24; line-height: 1.5;">
+              ⚠️ <strong>Verification Notice:</strong> Your payment status will become <strong>Pending Verification</strong>. In accordance with platform security protocols, NFC card production and Lifetime Access are activated manually by Super Admin after payment confirmation.
+            </div>
+
+            <button type="button" id="submitOrderBtn" class="btn btn-primary btn-lg" style="width: 100%; margin-top: var(--space-6);" onclick="handleOrderSubmission()">
+              Submit Payment for Verification
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Order Summary Sticky Card -->
+        <div>
+          <div class="card p-6 order-summary-card" style="border-radius: var(--r-2xl); border: 1px solid rgba(201, 230, 16, 0.4);">
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); padding-bottom: var(--space-3);">
+              Order Summary
+            </h3>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.9375rem;">
+              <span id="summaryItemDesc">1x Matte Black Metal Card</span>
+              <span id="summaryItemTotal" style="font-weight: 700;">3,500.00 ETB</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.875rem; color: var(--text-secondary);">
+              <span>NFC Lifetime Membership</span>
+              <span style="color: #C9E610; font-weight: 700;">INCLUDED</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.875rem; color: var(--text-secondary);">
+              <span>Monthly Subscription</span>
+              <span style="color: #10b981; font-weight: 700;">0.00 ETB (Never)</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-4); font-size: 0.875rem; color: var(--text-secondary);">
+              <span>Delivery within Addis Ababa</span>
+              <span style="color: #10b981; font-weight: 600;">FREE</span>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Total Amount</div>
+                <div id="summaryTotalBig" style="font-size: 1.8rem; font-weight: 800; font-family: var(--font-display); color: #C9E610;">
+                  3,500.00 ETB
+                </div>
+              </div>
+              <span class="status-pill status-fulfillment">Lifetime Deal</span>
+            </div>
+
+            <div style="margin-top: var(--space-6); padding: var(--space-4); background: var(--bg-surface); border-radius: var(--r-lg); font-size: 0.8125rem; color: var(--text-muted); line-height: 1.6;">
+              🔒 <strong>Taap Security:</strong>
+              Never activate lifetime access without administrator verification. Payments are audited against CBE and Telebirr statements.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Submission Receipt Confirmation Modal -->
+  <div id="receiptModalBackdrop" class="bytaap-modal-backdrop">
+    <div class="bytaap-modal-dialog">
+      <button class="modal-close-btn" onclick="closeReceiptModal()">✕</button>
+      <div style="text-align: center; margin-bottom: var(--space-6);">
+        <div style="font-size: 3.5rem; margin-bottom: var(--space-2);">⏳</div>
+        <span class="status-pill status-pending" style="font-size: 0.85rem; padding: 4px 14px;">Pending Verification</span>
+        <h2 style="font-size: 1.6rem; font-weight: 800; margin-top: var(--space-3);">Order Submitted!</h2>
+        <p class="text-secondary" style="font-size: 0.95rem; line-height: 1.5; margin-top: 6px;">
+          Thank you for ordering your official Taap NFC card. We have recorded your payment proof.
+        </p>
+      </div>
+
+      <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: var(--space-5); margin-bottom: var(--space-6);">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.875rem;">
+          <span style="color: var(--text-muted);">Order Number:</span>
+          <strong id="receiptOrderNum" style="color: #fff;">ORD-2026-XXXX</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.875rem;">
+          <span style="color: var(--text-muted);">Customer:</span>
+          <span id="receiptCustomerName">--</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.875rem;">
+          <span style="color: var(--text-muted);">Transaction Ref:</span>
+          <span id="receiptTxId" class="card-code-mono">--</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.875rem;">
+          <span style="color: var(--text-muted);">Payment Method:</span>
+          <span id="receiptPaymentMethod" style="text-transform: capitalize;">--</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.875rem;">
+          <span style="color: var(--text-muted);">Total Paid:</span>
+          <strong id="receiptAmount" style="color: #C9E610;">3,500 ETB</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+          <span style="color: var(--text-muted);">Membership:</span>
+          <span class="badge-lifetime" style="font-size: 0.7rem; padding: 2px 8px;">Activates Upon Approval</span>
+        </div>
+      </div>
+
+      <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: var(--space-6);">
+        <strong>What happens next?</strong><br />
+        1. Super Admin verifies your payment reference.<br />
+        2. Your order enters fulfillment and card laser-engraving.<br />
+        3. Your account is permanently activated with NFC Lifetime access.
+      </div>
+
+      <div class="flex gap-3">
+        <a href="dashboard.html" class="btn btn-primary" style="flex: 1; text-align: center;">Go to User Dashboard</a>
+        <button class="btn btn-secondary" onclick="closeReceiptModal()" style="flex: 1;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const UNIT_PRICE = 3500;
+    let currentQuantity = 1;
+    let selectedModel = "Matte Black Metal";
+    let selectedPaymentKey = "telebirr";
+    let uploadedScreenshotBase64 = "";
+    let activePaymentMethods = [];
+
+    // Pre-fill model and customizer values from URL query if provided
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('model')) {
+      selectedModel = urlParams.get('model');
+    }
+
+    function checkCustomizerParams() {
+      if (urlParams.has('name')) {
+        const nameVal = decodeURIComponent(urlParams.get('name'));
+        if (document.getElementById("custCustomName")) {
+          document.getElementById("custCustomName").value = nameVal;
+        }
+      }
+      if (urlParams.has('title')) {
+        const titleVal = decodeURIComponent(urlParams.get('title'));
+        if (document.getElementById("custCustomNotes")) {
+          document.getElementById("custCustomNotes").value = `Title on card: ${titleVal}`;
+        }
+      }
+      // Check radio for selected model
+      const radios = document.querySelectorAll('input[name="cardModel"]');
+      radios.forEach(r => {
+        if (r.value.toLowerCase().includes(selectedModel.toLowerCase()) || selectedModel.toLowerCase().includes(r.value.toLowerCase())) {
+          r.checked = true;
+          updateSelectedModel(r);
+        }
+      });
+    }
+
+    // Load dynamic payment settings
+    async function initPaymentMethods() {
+      const res = await window.bytaapAPI.getActivePaymentMethods();
+      if (res.ok && res.data.length > 0) {
+        activePaymentMethods = res.data;
+      } else {
+        activePaymentMethods = window.bytaapStore.getEnabledPaymentSettings();
+      }
+
+      renderPaymentMethodSelectors();
+      selectPaymentMethod(activePaymentMethods[0] ? activePaymentMethods[0].method_key : "telebirr");
+    }
+
+    function renderPaymentMethodSelectors() {
+      const container = document.getElementById("paymentMethodsList");
+      if (!container) return;
+
+      container.innerHTML = activePaymentMethods.map((m, idx) => `
+        <div class="payment-method-card ${idx === 0 ? 'selected' : ''}" id="pmCard_${m.method_key}" onclick="selectPaymentMethod('${m.method_key}')">
+          <div class="payment-method-icon">
+            ${m.method_key === 'telebirr' ? '📱' : m.method_key === 'cbe_birr' ? '💳' : '🏦'}
+          </div>
+          <div>
+            <div style="font-weight: 700; font-size: 0.95rem;">${m.method_name}</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">${m.account_number}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectPaymentMethod(key) {
+      selectedPaymentKey = key;
+      document.querySelectorAll('.payment-method-card[id^="pmCard_"]').forEach(el => el.classList.remove('selected'));
+      const activeCard = document.getElementById(`pmCard_${key}`);
+      if (activeCard) activeCard.classList.add('selected');
+
+      const method = activePaymentMethods.find(m => m.method_key === key);
+      if (method) {
+        document.getElementById("instMethodTitle").textContent = method.method_name;
+        document.getElementById("instAccountName").textContent = "Account Name: " + method.account_name;
+        document.getElementById("instAccountNumber").textContent = method.account_number;
+        document.getElementById("instSteps").textContent = method.instructions;
+      }
+    }
+
+    function updateSelectedModel(radio) {
+      selectedModel = radio.value;
+      document.querySelectorAll('#modelSelector .payment-method-card').forEach(el => el.classList.remove('selected'));
+      radio.closest('.payment-method-card').classList.add('selected');
+      updatePriceSummary();
+    }
+
+    // Quantity & Bulk Order Interception
+    function adjustQuantity(delta) {
+      const input = document.getElementById("cardQuantityInput");
+      let val = parseInt(input.value, 10) || 1;
+      val = Math.max(1, val + delta);
+      input.value = val;
+      onQuantityChange();
+    }
+
+    function onQuantityChange() {
+      const input = document.getElementById("cardQuantityInput");
+      currentQuantity = parseInt(input.value, 10) || 1;
+      
+      const bulkNotice = document.getElementById("bulkOrderNotice");
+      const submitBtn = document.getElementById("submitOrderBtn");
+      const stepCustomer = document.getElementById("stepCustomerDetails");
+      const stepPayment = document.getElementById("stepPayment");
+
+      if (currentQuantity > 5) {
+        // Strict requirement: Disable standard checkout and show exact text
+        bulkNotice.style.display = "flex";
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Standard Checkout Disabled (> 5 Cards)";
+        submitBtn.style.opacity = "0.5";
+      } else {
+        bulkNotice.style.display = "none";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Payment for Verification";
+        submitBtn.style.opacity = "1";
+      }
+
+      updatePriceSummary();
+    }
+
+    function updatePriceSummary() {
+      const total = currentQuantity * UNIT_PRICE;
+      document.getElementById("summaryItemDesc").textContent = `${currentQuantity}x ${selectedModel} Taap NFC Card`;
+      document.getElementById("summaryItemTotal").textContent = `${total.toLocaleString()}.00 ETB`;
+      document.getElementById("summaryTotalBig").textContent = `${total.toLocaleString()}.00 ETB`;
+    }
+
+    // Handle Screenshot Upload with Drag & Drop and Preview
+    function handleScreenshotFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert("Please upload an image file (PNG, JPG, or JPEG).");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedScreenshotBase64 = e.target.result;
+        document.getElementById("screenshotPreviewImg").src = uploadedScreenshotBase64;
+        document.getElementById("screenshotPreviewWrapper").style.display = "block";
+        document.getElementById("screenshotDropzone").style.borderColor = "#10b981";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearScreenshot() {
+      uploadedScreenshotBase64 = "";
+      document.getElementById("screenshotFileInput").value = "";
+      document.getElementById("screenshotPreviewWrapper").style.display = "none";
+      document.getElementById("screenshotDropzone").style.borderColor = "rgba(255, 255, 255, 0.15)";
+    }
+
+    // Drag and Drop handlers
+    const dropzone = document.getElementById("screenshotDropzone");
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); }, false);
+    });
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); }, false);
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length > 0) handleScreenshotFile(files[0]);
+    }, false);
+
+    // Pre-fill user data if logged in
+    function prefillUserData() {
+      const sess = window.bytaapStore.getCurrentSession();
+      if (sess && sess.user) {
+        if (document.getElementById("custFullName")) document.getElementById("custFullName").value = sess.user.name || "";
+        if (document.getElementById("custEmail")) document.getElementById("custEmail").value = sess.user.email || "";
+        if (document.getElementById("custPhone")) document.getElementById("custPhone").value = sess.user.phone || "";
+        if (document.getElementById("custCustomName")) document.getElementById("custCustomName").value = sess.user.name.toUpperCase();
+      }
+    }
+
+    // Submit Order & Payment Proof
+    async function handleOrderSubmission() {
+      if (currentQuantity > 5) {
+        alert("Standard checkout is limited to 1–5 cards. Please contact us for bulk inquiries.");
+        return;
+      }
+
+      const fullName = document.getElementById("custFullName").value.trim();
+      const email = document.getElementById("custEmail").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custDeliveryAddress").value.trim();
+      const customName = document.getElementById("custCustomName").value.trim() || fullName;
+      const customNotes = document.getElementById("custCustomNotes").value.trim();
+      const transactionId = document.getElementById("payTransactionId").value.trim();
+
+      if (!fullName || !email || !phone || !address) {
+        alert("Please complete all required customer and delivery fields.");
+        return;
+      }
+      if (!transactionId) {
+        alert("Please enter your transaction / reference number.");
+        return;
+      }
+      if (!uploadedScreenshotBase64) {
+        alert("Please upload your payment screenshot proof before submitting.");
+        return;
+      }
+
+      const sess = window.bytaapStore.getCurrentSession();
+      const userId = sess && sess.user ? sess.user.id : null;
+      const totalAmount = currentQuantity * UNIT_PRICE;
+
+      const submitBtn = document.getElementById("submitOrderBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting for verification...";
+
+      try {
+        // 1. Create NFC order
+        const orderRes = await window.bytaapAPI.createOrder({
+          user_id: userId,
+          customer_name: fullName,
+          email: email,
+          phone: phone,
+          quantity: currentQuantity,
+          card_model: selectedModel,
+          delivery_address: address,
+          customization_details: { cardName: customName, notes: customNotes },
+          total_amount: totalAmount,
+          currency: "ETB"
+        });
+
+        if (!orderRes.ok) throw new Error(orderRes.error || "Order creation failed");
+        const order = orderRes.data;
+
+        // 2. Submit payment proof
+        const payRes = await window.bytaapAPI.submitManualPayment({
+          order_id: order.id,
+          user_id: userId,
+          customer_name: fullName,
+          email: email,
+          transaction_id: transactionId,
+          payment_method: selectedPaymentKey,
+          amount: totalAmount,
+          screenshot_url: uploadedScreenshotBase64
+        });
+
+        if (!payRes.ok) throw new Error(payRes.error || "Payment submission failed");
+
+        // Display Receipt Modal
+        document.getElementById("receiptOrderNum").textContent = order.order_number;
+        document.getElementById("receiptCustomerName").textContent = fullName;
+        document.getElementById("receiptTxId").textContent = transactionId;
+        document.getElementById("receiptPaymentMethod").textContent = selectedPaymentKey.replace('_', ' ');
+        document.getElementById("receiptAmount").textContent = `${totalAmount.toLocaleString()} ETB`;
+        document.getElementById("receiptModalBackdrop").classList.add("open");
+
+      } catch (err) {
+        alert("Submission failed: " + err.message);
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Payment for Verification";
+      }
+    }
+
+    function closeReceiptModal() {
+      document.getElementById("receiptModalBackdrop").classList.remove("open");
+      window.location.href = "dashboard.html";
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initPaymentMethods();
+      prefillUserData();
+      checkCustomizerParams();
+      updatePriceSummary();
+    });
+  </script>
+</body>
+</html>
+

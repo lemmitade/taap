@@ -1,0 +1,1564 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin Command Center — Taap</title>
+  <meta name="description" content="Manage Taap platform, manual payment verification, NFC Lifetime memberships, card inventory, and payment settings." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="store.js"></script>
+  <script src="supabase.js"></script>
+  <script src="api.js"></script>
+  <style>
+    .admin-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+    .admin-sidebar {
+      width: 250px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: var(--space-6) var(--space-4);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .admin-main {
+      flex: 1;
+      padding: var(--space-8);
+      overflow-x: auto;
+      background: var(--bg-primary);
+    }
+    .admin-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--r-lg);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-decoration: none;
+      margin-bottom: 4px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all var(--duration-fast);
+    }
+    .admin-nav-item:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+    .admin-nav-item.active {
+      background: rgba(201, 230, 16, 0.12);
+      border-color: rgba(201, 230, 16, 0.35);
+      color: #C9E610;
+      font-weight: 700;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-4);
+      margin-bottom: var(--space-8);
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: var(--space-5);
+    }
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .tab-view {
+      display: none;
+    }
+    .tab-view.active {
+      display: block;
+    }
+    .admin-table-container {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      overflow-x: auto;
+    }
+    .screenshot-thumb-cell {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .screenshot-thumb-cell:hover {
+      transform: scale(1.1);
+      border-color: #C9E610;
+    }
+    @media (max-width: 900px) {
+      .admin-layout { flex-direction: column; }
+      .admin-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .admin-main { padding: var(--space-4); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-layout">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <div style="margin-bottom: var(--space-6); padding: 0 8px;">
+        <a href="index.html" class="logo" style="text-decoration: none;">
+          <img src="assets/logo-white.png" alt="Taap" class="logo-img logo-img-dark" style="height: 30px;" />
+          <img src="assets/logo-dark.png" alt="Taap" class="logo-img logo-img-light" style="height: 30px;" />
+        </a>
+        <div style="font-size: 0.7rem; color: #C9E610; text-transform: uppercase; font-weight: 800; letter-spacing: 0.08em; margin-top: 4px;">
+          Super Admin Console
+        </div>
+      </div>
+
+      <nav style="flex: 1;">
+        <div class="admin-nav-item active" onclick="switchAdminTab('overview')">
+          <span>📊</span> Overview
+        </div>
+        <div class="admin-nav-item" onclick="switchAdminTab('users')">
+          <span>👥</span> User Management
+        </div>
+        <div class="admin-nav-item" onclick="switchAdminTab('builder')">
+          <span>✏️</span> Profile Builder
+        </div>
+        <div class="admin-nav-item" onclick="switchAdminTab('payments')">
+          <span>💳</span> Payment Verification
+          <span id="badgePendingCount" class="status-pill status-pending" style="margin-left: auto; font-size: 0.7rem; padding: 2px 6px;">0</span>
+        </div>
+        <div class="admin-nav-item" onclick="switchAdminTab('cards')">
+          <span>📇</span> NFC Inventory
+        </div>
+        <div class="admin-nav-item" onclick="switchAdminTab('settings')">
+          <span>⚙️</span> Payment Settings
+        </div>
+        <div class="admin-nav-item" onclick="switchAdminTab('bulk')">
+          <span>🏢</span> Bulk Inquiries
+        </div>
+        <div class="admin-nav-item" onclick="switchAdminTab('logs')">
+          <span>📜</span> System Audit Logs
+        </div>
+      </nav>
+
+      <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover;" alt="Admin" />
+          <div>
+            <div style="font-size: 0.8125rem; font-weight: 700; color: #fff;">Super Admin</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);">admin@taap.com</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="width: 100%; text-align: left; font-size: 0.75rem;" onclick="adminLogout()">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="admin-main">
+
+      <!-- Top Header Bar -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6); flex-wrap: wrap; gap: var(--space-4);">
+        <div>
+          <h1 id="tabHeaderTitle" style="font-size: 1.6rem; font-weight: 800; font-family: var(--font-display);">Command Center Overview</h1>
+          <div style="font-size: 0.85rem; color: var(--text-secondary);">Direct control over payments, NFC lifetime allocations, and inventory.</div>
+        </div>
+        <div class="flex gap-2">
+          <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">☀️</button>
+          <a href="dashboard.html" class="btn btn-secondary btn-sm">Member Dashboard</a>
+          <a href="index.html" class="btn btn-ghost btn-sm">Exit to Website</a>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <div id="tab-overview" class="tab-view active">
+        <!-- KPI Metrics Grid -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Users</div>
+            <div id="statTotalUsers" class="kpi-value">--</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px;">Registered accounts</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">NFC Lifetime Users</div>
+            <div id="statLifetimeUsers" class="kpi-value" style="color: #C9E610;">--</div>
+            <div style="font-size: 0.75rem; color: #D8F518; margin-top: 4px;">Permanent access active</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pending Payments</div>
+            <div id="statPendingPayments" class="kpi-value" style="color: #fbbf24;">--</div>
+            <div style="font-size: 0.75rem; color: #fbbf24; margin-top: 4px;">Awaiting verification</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Approved Payments</div>
+            <div id="statApprovedPayments" class="kpi-value" style="color: #10b981;">--</div>
+            <div style="font-size: 0.75rem; color: #34d399; margin-top: 4px;">Audited & confirmed</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Platform Revenue</div>
+            <div id="statRevenue" class="kpi-value" style="color: #38c5f8; font-size: 1.45rem;">--</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px;">ETB verified sales</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pending NFC Orders</div>
+            <div id="statPendingOrders" class="kpi-value">--</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px;">Fulfillment queue</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Cards Sold</div>
+            <div id="statCardsSold" class="kpi-value">--</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px;">Dispatched to users</div>
+          </div>
+        </div>
+
+        <!-- Recent Registrations -->
+        <div class="card p-6" style="border-radius: var(--r-xl); margin-bottom: var(--space-6);">
+          <div class="flex items-center justify-between" style="margin-bottom: var(--space-4); flex-wrap: wrap; gap: 10px;">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">Recent Registrations</h3>
+            <div class="flex gap-2">
+              <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add User Profile</button>
+              <button class="btn btn-ghost btn-sm" onclick="switchAdminTab('users')">View All Users →</button>
+            </div>
+          </div>
+          <div class="admin-table-container">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Joined Date</th>
+                  <th>NFC Card</th>
+                  <th>Lifetime Access</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="overviewRecentUsersTbody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: USER MANAGEMENT (Global Search Bar & Actions) -->
+      <div id="tab-users" class="tab-view">
+        <div class="card p-6" style="border-radius: var(--r-xl); margin-bottom: var(--space-6);">
+          <!-- Global Search Bar supporting Name, Email, Username, Phone, Profile URL, NFC card code -->
+          <div class="flex items-center gap-3" style="margin-bottom: var(--space-5); flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 280px; position: relative;">
+              <input type="text" id="userGlobalSearchInput" class="form-control" placeholder="Search by Name, Email, Username, Phone, Profile URL, or Card Code..." oninput="filterUsersTable()" />
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="resetUserSearch()">Clear Search</button>
+            <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add User Profile</button>
+          </div>
+
+          <div class="admin-table-container">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Email & Phone</th>
+                  <th>Profile URL / Slug</th>
+                  <th>Assigned Card</th>
+                  <th>Lifetime Status</th>
+                  <th>Account Status</th>
+                  <th style="text-align: right;">Admin Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersTbody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PAYMENT MANAGEMENT (Verification Queue & Approval) -->
+      <div id="tab-payments" class="tab-view">
+        <div class="card p-6" style="border-radius: var(--r-xl); margin-bottom: var(--space-6);">
+          <div class="flex items-center justify-between" style="margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-3);">
+            <div style="flex: 1; min-width: 260px;">
+              <input type="text" id="paymentSearchInput" class="form-control" placeholder="Search by Transaction ID or Customer Name..." oninput="filterPaymentsTable()" />
+            </div>
+            <div class="flex gap-2">
+              <select id="paymentStatusFilter" class="form-control" style="width: 180px;" onchange="filterPaymentsTable()">
+                <option value="all">All Payment Statuses</option>
+                <option value="pending_verification" selected>Pending Verification</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="admin-table-container">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Email</th>
+                  <th>Transaction ID</th>
+                  <th>Payment Method</th>
+                  <th>Product</th>
+                  <th>Amount</th>
+                  <th>Proof Screenshot</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Review Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminPaymentsTbody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: NFC CARD MANAGEMENT (Inventory, Generation & Assignment) -->
+      <div id="tab-cards" class="tab-view">
+        <div class="card p-6" style="border-radius: var(--r-xl); margin-bottom: var(--space-6);">
+          <div class="flex items-center justify-between" style="margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-3);">
+            <div style="flex: 1; min-width: 240px;">
+              <input type="text" id="cardSearchInput" class="form-control" placeholder="Search by Card Code, Owner, or Order..." oninput="filterCardsTable()" />
+            </div>
+            <div class="flex gap-2">
+              <button class="btn btn-primary btn-sm" onclick="openBatchGenerateModal()">+ Generate Card Codes</button>
+              <button class="btn btn-secondary btn-sm" onclick="exportInventoryCSV()">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="admin-table-container">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr>
+                  <th>Card Code</th>
+                  <th>Hardware Model</th>
+                  <th>Status</th>
+                  <th>Owner</th>
+                  <th>Assigned Email</th>
+                  <th>Order Ref</th>
+                  <th>Activated Date</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminCardsTbody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: PAYMENT SETTINGS (Telebirr, CBE Birr, Bank Transfer) -->
+      <div id="tab-settings" class="tab-view">
+        <div class="card p-6" style="border-radius: var(--r-xl); margin-bottom: var(--space-6);">
+          <div class="flex items-center justify-between" style="margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-3);">
+            <div>
+              <h2 style="font-size: 1.25rem; font-weight: 700;">Payment Methods & Gateway Settings</h2>
+              <p class="text-secondary" style="font-size: 0.85rem;">
+                Manage recipient accounts and instructions. Any edits here reflect immediately on customer checkout.
+              </p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAddPaymentMethodModal()">+ Add Payment Method</button>
+          </div>
+
+          <div id="adminPaymentSettingsList" class="grid grid-2" style="gap: var(--space-4);">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: BULK INQUIRIES (> 5 CARDS) -->
+      <div id="tab-bulk" class="tab-view">
+        <div class="card p-6" style="border-radius: var(--r-xl); margin-bottom: var(--space-6);">
+          <div class="flex items-center justify-between" style="margin-bottom: var(--space-4);">
+            <div>
+              <h2 style="font-size: 1.25rem; font-weight: 700;">Bulk & Enterprise Inquiries (> 5 Cards)</h2>
+              <p class="text-secondary" style="font-size: 0.85rem;">
+                Customer inquiries routed from bulk order attempts and the corporate contact page.
+              </p>
+            </div>
+          </div>
+
+          <div class="admin-table-container">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr>
+                  <th>Contact Name</th>
+                  <th>Company</th>
+                  <th>Email & Phone</th>
+                  <th>Quantity Needed</th>
+                  <th>Branding</th>
+                  <th>Message</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminBulkTbody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 7: AUDIT LOGS -->
+      <div id="tab-logs" class="tab-view">
+        <div class="card p-6" style="border-radius: var(--r-xl);">
+          <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-4);">System Activity & Audit Logs</h2>
+          <div class="admin-table-container">
+            <table class="table" style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Type</th>
+                  <th>Action / Path</th>
+                  <th>Status</th>
+                  <th>IP Address</th>
+                </tr>
+              </thead>
+              <tbody id="adminLogsTbody">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 8: ADMIN PROFILE BUILDER -->
+      <div id="tab-builder" class="tab-view">
+        <div class="card p-6" style="border-radius: var(--r-xl); margin-bottom: var(--space-6);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; flex:1;">
+              <label class="form-label" style="margin:0; white-space:nowrap;">Select Profile:</label>
+              <select id="adminBuilderUserSelect" class="form-control" style="max-width:320px;" onchange="loadUserIntoAdminBuilder(this.value)"></select>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openAddUserModal()">+ New Profile</button>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <a id="abPreviewLink" href="profile.html" target="_blank" class="btn btn-ghost btn-sm">View Live Profile ↗</a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminBuilderProfile()">Save & Publish Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:minmax(0, 1.3fr) 340px; gap:24px; align-items:start;">
+          <!-- Left: Builder Form -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <div class="card p-6" style="border-radius: var(--r-xl);">
+              <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:14px;">1. Identity & Appearance</h3>
+              <div class="grid grid-2" style="gap:12px; margin-bottom:12px;">
+                <div class="form-group"><label class="form-label">Full Name *</label><input type="text" id="abName" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+                <div class="form-group"><label class="form-label">Professional Title</label><input type="text" id="abTitle" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+              </div>
+              <div class="grid grid-2" style="gap:12px; margin-bottom:12px;">
+                <div class="form-group"><label class="form-label">Handle / Slug *</label><input type="text" id="abSlug" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+                <div class="form-group"><label class="form-label">Location</label><input type="text" id="abLocation" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+              </div>
+              <div class="grid grid-2" style="gap:12px; margin-bottom:12px;">
+                <div class="form-group"><label class="form-label">Phone / WhatsApp</label><input type="tel" id="abPhone" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+                <div class="form-group"><label class="form-label">Email</label><input type="email" id="abEmail" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+              </div>
+              <div class="grid grid-2" style="gap:12px; margin-bottom:12px;">
+                <div class="form-group"><label class="form-label">Avatar Image URL</label><input type="url" id="abAvatar" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+                <div class="form-group"><label class="form-label">Cover Image URL</label><input type="url" id="abCover" class="form-control" oninput="updateAdminBuilderPreview()" /></div>
+              </div>
+              <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Biography</label><textarea id="abBio" class="form-control" rows="2" oninput="updateAdminBuilderPreview()"></textarea></div>
+              <div class="grid grid-3" style="gap:12px;">
+                <div class="form-group"><label class="form-label">Theme Mode</label><select id="abMode" class="form-control" onchange="updateAdminBuilderPreview()"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+                <div class="form-group"><label class="form-label">Accent Color</label><input type="color" id="abAccent" value="#C9E610" onchange="updateAdminBuilderPreview()" style="width:100%; height:38px; border:none; border-radius:8px; cursor:pointer;" /></div>
+                <div class="form-group"><label class="form-label">NFC Card Code</label><input type="text" id="abCardCode" class="form-control" placeholder="TAAP-..." /></div>
+              </div>
+              <div style="display:flex; gap:16px; margin-top:12px; flex-wrap:wrap;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; cursor:pointer;"><input type="checkbox" id="abLifetime" style="accent-color:#C9E610;" /> NFC Lifetime Active</label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; cursor:pointer;"><input type="checkbox" id="abPublished" checked style="accent-color:#C9E610;" /> Published Publicly</label>
+              </div>
+            </div>
+
+            <div class="card p-6" style="border-radius: var(--r-xl);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="font-size:1.05rem; font-weight:700;">2. Services & Rates</h3>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="abAddService()">+ Add Service</button>
+              </div>
+              <div id="abServicesList"></div>
+            </div>
+
+            <div class="card p-6" style="border-radius: var(--r-xl);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="font-size:1.05rem; font-weight:700;">3. Portfolio Projects</h3>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="abAddPortfolio()">+ Add Project</button>
+              </div>
+              <div id="abPortfolioList"></div>
+            </div>
+
+            <div class="card p-6" style="border-radius: var(--r-xl);">
+              <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:10px;">4. Skills & Social Links</h3>
+              <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <input type="text" id="abSkillInput" class="form-control" placeholder="Add skill (e.g. Branding, UI/UX)..." onkeydown="if(event.key==='Enter'){event.preventDefault(); abAddSkill();}" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="abAddSkill()">Add</button>
+              </div>
+              <div id="abSkillsList" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;"></div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:0.85rem; font-weight:600;">Social Links</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="abAddSocial()">+ Add Link</button>
+              </div>
+              <div id="abSocialsList"></div>
+            </div>
+
+            <div class="card p-6" style="border-radius: var(--r-xl);">
+              <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:10px;">5. Video Intro & CV</h3>
+              <div class="grid grid-2" style="gap:12px;">
+                <div class="form-group"><label class="form-label">YouTube / Vimeo URL</label><input type="url" id="abVideo" class="form-control" placeholder="https://..." /></div>
+                <div class="form-group"><label class="form-label">CV / Resume PDF URL</label><input type="url" id="abCv" class="form-control" placeholder="https://..." /></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Preview -->
+          <div style="position:sticky; top:24px;">
+            <div style="text-align:center; font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px;">Live Mobile Preview</div>
+            <div style="border:10px solid #1E2030; border-radius:38px; overflow:hidden; background:#080910; box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+              <div id="abPrevViewport" style="height:560px; overflow-y:auto; padding-bottom:20px;">
+                <div id="abPrevCover" style="height:86px; background:#C9E610; background-size:cover; background-position:center;"></div>
+                <div style="padding:0 16px; margin-top:-32px; text-align:center;">
+                  <img id="abPrevAvatar" src="" style="width:64px; height:64px; border-radius:50%; object-fit:cover; border:3px solid #080910;" />
+                  <div id="abPrevName" style="font-weight:800; font-size:1.05rem; margin-top:6px;"></div>
+                  <div id="abPrevTitle" style="font-size:0.78rem; opacity:0.8;"></div>
+                  <div id="abPrevBio" style="font-size:0.72rem; opacity:0.75; margin:8px 0;"></div>
+                  <div id="abPrevBtn" style="padding:7px 12px; border-radius:999px; font-size:0.75rem; font-weight:700; background:#C9E610; color:#080910; margin:8px 0;">Save Contact</div>
+                </div>
+                <div id="abPrevServices" style="padding:6px 14px;"></div>
+                <div id="abPrevSkills" style="padding:6px 14px; display:flex; flex-wrap:wrap; gap:4px;"></div>
+                <div id="abPrevSocials" style="padding:6px 14px; display:flex; flex-direction:column; gap:5px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- MODAL: Full Payment Screenshot Lightbox -->
+  <div id="screenshotModal" class="bytaap-modal-backdrop">
+    <div class="bytaap-modal-dialog" style="max-width: 600px; text-align: center;">
+      <button class="modal-close-btn" onclick="closeModal('screenshotModal')">✕</button>
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-3);">Payment Screenshot Proof</h3>
+      <div id="screenshotModalTxId" class="card-code-mono" style="margin-bottom: var(--space-3);">TX-ID</div>
+      <div style="background: #000; border-radius: var(--r-lg); overflow: hidden; max-height: 520px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+        <img id="screenshotModalImg" src="" alt="Payment Proof Full" style="max-width: 100%; max-height: 480px; object-fit: contain;" />
+      </div>
+      <div style="margin-top: var(--space-4); display: flex; justify-content: center; gap: var(--space-3);">
+        <button id="modalApproveBtn" class="btn btn-primary btn-sm" onclick="approveFromModal()">✓ Approve Payment</button>
+        <button id="modalRejectBtn" class="btn btn-secondary btn-sm" style="color: #fb7185;" onclick="rejectFromModal()">✕ Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Internal Notes / Edit Payment -->
+  <div id="paymentNotesModal" class="bytaap-modal-backdrop">
+    <div class="bytaap-modal-dialog" style="max-width: 500px;">
+      <button class="modal-close-btn" onclick="closeModal('paymentNotesModal')">✕</button>
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-3);">Payment Audit Notes</h3>
+      <input type="hidden" id="notesPaymentId" />
+      <div class="form-group" style="margin-bottom: var(--space-4);">
+        <label class="form-label">Internal Administrator Notes</label>
+        <textarea id="notesPaymentText" class="form-control" rows="4" placeholder="Enter bank reference match, audit verification remarks, or rejection explanation..."></textarea>
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="savePaymentNotesFromModal()">Save Notes</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit User -->
+  <div id="editUserModal" class="bytaap-modal-backdrop">
+    <div class="bytaap-modal-dialog" style="max-width: 540px;">
+      <button class="modal-close-btn" onclick="closeModal('editUserModal')">✕</button>
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-4);">Edit Platform User</h3>
+      <input type="hidden" id="editUserId" />
+      <div class="grid grid-2" style="gap: var(--space-3); margin-bottom: var(--space-3);">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="editModalName" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" id="editModalEmail" class="form-control" />
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap: var(--space-3); margin-bottom: var(--space-3);">
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" id="editModalPhone" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Profile Slug</label>
+          <input type="text" id="editModalSlug" class="form-control" />
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom: var(--space-5);">
+        <label class="form-label">Assigned NFC Card Code</label>
+        <input type="text" id="editModalCardCode" class="form-control" />
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="saveUserFromModal()">Save User Updates</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Add New User Profile (Admin) -->
+  <div id="addUserModal" class="bytaap-modal-backdrop">
+    <div class="bytaap-modal-dialog" style="max-width: 560px;">
+      <button class="modal-close-btn" onclick="closeModal('addUserModal')">✕</button>
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-4);">Add New User Profile</h3>
+      <form onsubmit="createUserFromAdminModal(event)">
+        <div class="grid grid-2" style="gap: var(--space-3); margin-bottom: var(--space-3);">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" id="addModalName" class="form-control" placeholder="e.g. Hanna Tesfaye" oninput="autoFillAddSlug()" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" id="addModalEmail" class="form-control" placeholder="hanna@domain.com" required />
+          </div>
+        </div>
+        <div class="grid grid-2" style="gap: var(--space-3); margin-bottom: var(--space-3);">
+          <div class="form-group">
+            <label class="form-label">Profile Handle / Slug</label>
+            <input type="text" id="addModalSlug" class="form-control" placeholder="hanna-tesfaye" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Professional Title</label>
+            <input type="text" id="addModalTitle" class="form-control" placeholder="e.g. Architect & Consultant" />
+          </div>
+        </div>
+        <div class="grid grid-2" style="gap: var(--space-3); margin-bottom: var(--space-3);">
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" id="addModalPhone" class="form-control" placeholder="+251 911 ..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <input type="text" id="addModalLocation" class="form-control" placeholder="Addis Ababa, Ethiopia" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom: var(--space-3);">
+          <label class="form-label">Biography</label>
+          <textarea id="addModalBio" class="form-control" rows="2" placeholder="Short professional summary..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: var(--space-3);">
+          <label class="form-label">Assign NFC Card Code (Optional)</label>
+          <input type="text" id="addModalCardCode" class="form-control" placeholder="e.g. TAAP-5501-ET" />
+        </div>
+        <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom: var(--space-5);">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem;">
+            <input type="checkbox" id="addModalLifetime" style="width:16px; height:16px; accent-color:#C9E610;" />
+            Activate NFC Lifetime Access
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem;">
+            <input type="checkbox" id="addModalPublished" checked style="width:16px; height:16px; accent-color:#C9E610;" />
+            Publish Profile Immediately
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Create User Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Batch Generate NFC Codes -->
+  <div id="batchCardModal" class="bytaap-modal-backdrop">
+    <div class="bytaap-modal-dialog" style="max-width: 480px;">
+      <button class="modal-close-btn" onclick="closeModal('batchCardModal')">✕</button>
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-3);">Generate Batch NFC Card Codes</h3>
+      <div class="form-group" style="margin-bottom: var(--space-3);">
+        <label class="form-label">Quantity to Generate</label>
+        <input type="number" id="batchQty" class="form-control" value="5" min="1" max="100" />
+      </div>
+      <div class="form-group" style="margin-bottom: var(--space-3);">
+        <label class="form-label">Hardware Card Model</label>
+        <select id="batchModel" class="form-control">
+          <option value="Matte Black Metal">Matte Black Metal</option>
+          <option value="Silver Chrome">Silver Chrome</option>
+          <option value="Brushed Gold">Brushed Gold</option>
+          <option value="Cyber Frost">Cyber Frost</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom: var(--space-5);">
+        <label class="form-label">Prefix</label>
+        <input type="text" id="batchPrefix" class="form-control" value="BYTAAP" />
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="executeBatchCardGeneration()">Generate Inventory</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit / Add Payment Method -->
+  <div id="paymentMethodModal" class="bytaap-modal-backdrop">
+    <div class="bytaap-modal-dialog" style="max-width: 540px;">
+      <button class="modal-close-btn" onclick="closeModal('paymentMethodModal')">✕</button>
+      <h3 id="paymentMethodModalTitle" style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-4);">Manage Payment Method</h3>
+      <input type="hidden" id="pmId" />
+      <div class="grid grid-2" style="gap: var(--space-3); margin-bottom: var(--space-3);">
+        <div class="form-group">
+          <label class="form-label">Method Name</label>
+          <input type="text" id="pmName" class="form-control" placeholder="e.g. Telebirr, CBE Birr, Awash Bank" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Method Key (Unique)</label>
+          <input type="text" id="pmKey" class="form-control" placeholder="e.g. telebirr, cbe_birr, awash" required />
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap: var(--space-3); margin-bottom: var(--space-3);">
+        <div class="form-group">
+          <label class="form-label">Account Name / Beneficiary</label>
+          <input type="text" id="pmAccountName" class="form-control" placeholder="Taap Technologies" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Account / Till / Phone Number</label>
+          <input type="text" id="pmAccountNumber" class="form-control" placeholder="0911002233" required />
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom: var(--space-4);">
+        <label class="form-label">Payment Instructions (Shown at Checkout)</label>
+        <textarea id="pmInstructions" class="form-control" rows="4" placeholder="Step-by-step payment instructions for customer..." required></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom: var(--space-5);">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="checkbox" id="pmEnabled" checked style="width: 18px; height: 18px; accent-color: #C9E610;" />
+          <span style="font-size: 0.9rem; font-weight: 600;">Enable this payment method on checkout</span>
+        </label>
+      </div>
+      <button class="btn btn-primary" style="width: 100%;" onclick="savePaymentMethodFromModal()">Save Payment Method</button>
+    </div>
+  </div>
+
+  <script>
+    let currentAdminTab = "overview";
+    let activeModalPaymentId = null;
+
+    // Check Admin Authentication
+    function checkAdminAuth() {
+      const sess = window.bytaapStore.getCurrentSession();
+      if (!sess || !sess.user || sess.user.role !== "admin") {
+        // Automatically switch to admin session for smooth preview if not logged in
+        window.bytaapStore.login("admin@taap.com", "admin");
+      }
+    }
+
+    function switchAdminTab(tabKey) {
+      currentAdminTab = tabKey;
+      document.querySelectorAll('.admin-nav-item').forEach(el => el.classList.remove('active'));
+      const activeNav = Array.from(document.querySelectorAll('.admin-nav-item')).find(el => el.getAttribute('onclick')?.includes(tabKey));
+      if (activeNav) activeNav.classList.add('active');
+
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      const targetView = document.getElementById(`tab-${tabKey}`);
+      if (targetView) targetView.classList.add('active');
+
+      const titles = {
+        overview: "Command Center Overview",
+        users: "User & Lifetime Account Management",
+        payments: "Manual Payment Verification Queue",
+        cards: "NFC Cards Inventory & Code Generation",
+        settings: "Payment Settings & Dynamic Instructions",
+        bulk: "Bulk Orders & Enterprise Inquiries",
+        logs: "System Activity & Audit Logs",
+        builder: "Admin Profile Builder Studio"
+      };
+      document.getElementById("tabHeaderTitle").textContent = titles[tabKey] || "Super Admin";
+
+      refreshCurrentTab();
+    }
+
+    function refreshCurrentTab() {
+      updateDashboardStats();
+      if (currentAdminTab === "overview") renderOverviewRecentUsers();
+      if (currentAdminTab === "users") filterUsersTable();
+      if (currentAdminTab === "builder") initAdminBuilderTab();
+      if (currentAdminTab === "payments") filterPaymentsTable();
+      if (currentAdminTab === "cards") filterCardsTable();
+      if (currentAdminTab === "settings") renderPaymentSettings();
+      if (currentAdminTab === "bulk") renderBulkInquiries();
+      if (currentAdminTab === "logs") renderAuditLogs();
+    }
+
+    // ── 1. Overview Stats ──
+    function updateDashboardStats() {
+      const stats = window.bytaapStore.getDashboardStats();
+      document.getElementById("statTotalUsers").textContent = stats.totalUsers;
+      document.getElementById("statLifetimeUsers").textContent = stats.nfcLifetimeUsers;
+      document.getElementById("statPendingPayments").textContent = stats.pendingPayments;
+      document.getElementById("statApprovedPayments").textContent = stats.approvedPayments;
+      document.getElementById("statRevenue").textContent = stats.revenueETB;
+      document.getElementById("statPendingOrders").textContent = stats.pendingNfcOrders;
+      document.getElementById("statCardsSold").textContent = stats.totalCardsSold;
+
+      const badge = document.getElementById("badgePendingCount");
+      badge.textContent = stats.pendingPayments;
+      badge.style.display = stats.pendingPayments > 0 ? "inline-block" : "none";
+    }
+
+    function renderOverviewRecentUsers() {
+      const users = window.bytaapStore.getUsers().filter(u => u.role !== 'admin').slice(0, 5);
+      const tbody = document.getElementById("overviewRecentUsersTbody");
+      tbody.innerHTML = users.map(u => `
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img src="${u.avatar}" style="width:34px; height:34px; border-radius:50%; object-fit:cover;" />
+              <div>
+                <strong>${u.name}</strong>
+                <div style="font-size:0.75rem; color:var(--text-muted);">${u.title || ''}</div>
+              </div>
+            </div>
+          </td>
+          <td>${u.email}</td>
+          <td>${u.joinedDate || '2026-03-01'}</td>
+          <td><span class="card-code-mono">${u.nfcCardCode || 'Unassigned'}</span></td>
+          <td>
+            <span class="badge-lifetime" style="font-size:0.65rem; padding:2px 6px;">
+              ${u.lifetime_membership ? '✨ Activated' : 'Pending'}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:3px 8px;" onclick="openEditUserModal('${u.id}')">Edit</button>
+            <a href="profile.html?u=${u.slug}" target="_blank" class="btn btn-ghost btn-sm" style="font-size:0.7rem; padding:3px 8px;">View</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ── 2. User Management ──
+    function filterUsersTable() {
+      const query = document.getElementById("userGlobalSearchInput").value;
+      const users = window.bytaapStore.searchUsers(query);
+      const tbody = document.getElementById("adminUsersTbody");
+      if (!tbody) return;
+
+      if (users.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-muted);">No users matching "${query}"</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = users.map(u => `
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img src="${u.avatar}" style="width:36px; height:36px; border-radius:50%; object-fit:cover;" />
+              <div>
+                <strong style="color:#fff;">${u.name}</strong>
+                ${u.role === 'admin' ? '<span class="status-pill status-approved" style="font-size:0.65rem; margin-left:4px;">ADMIN</span>' : ''}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div>${u.email}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${u.phone || 'No phone'}</div>
+          </td>
+          <td>
+            <a href="profile.html?u=${u.slug}" target="_blank" style="color:#C9E610; text-decoration:none;">
+              /${u.slug} ↗
+            </a>
+          </td>
+          <td><span class="card-code-mono">${u.nfcCardCode || 'None'}</span></td>
+          <td>
+            ${u.lifetime_membership
+              ? '<span class="status-pill status-approved">✨ Lifetime Active</span>'
+              : '<span class="status-pill status-pending">Not Active</span>'}
+          </td>
+          <td>
+            <span class="status-pill status-${u.status === 'active' ? 'approved' : 'rejected'}">
+              ${u.status}
+            </span>
+          </td>
+          <td style="text-align: right;">
+            <div class="flex gap-1" style="justify-content: flex-end;">
+              ${u.lifetime_membership
+                ? `<button class="btn btn-ghost btn-sm" style="font-size:0.7rem; color:#fb7185;" onclick="toggleLifetime('${u.id}', false)">Deactivate Lifetime</button>`
+                : `<button class="btn btn-primary btn-sm" style="font-size:0.7rem;" onclick="toggleLifetime('${u.id}', true)">Activate Lifetime</button>`}
+              
+              <button class="btn btn-secondary btn-sm" style="font-size:0.7rem;" onclick="openEditUserModal('${u.id}')">Edit</button>
+              <button class="btn btn-ghost btn-sm" style="font-size:0.7rem; color:#C9E610;" onclick="openUserInAdminBuilder('${u.id}')">Build</button>
+              
+              <button class="btn btn-ghost btn-sm" style="font-size:0.7rem; color:${u.status === 'active' ? '#fb7185' : '#34d399'};" onclick="toggleSuspend('${u.id}')">
+                ${u.status === 'active' ? 'Suspend' : 'Reactivate'}
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetUserSearch() {
+      document.getElementById("userGlobalSearchInput").value = "";
+      filterUsersTable();
+    }
+
+    async function toggleLifetime(userId, activate) {
+      if (activate) {
+        await window.bytaapAPI.activateLifetime(userId);
+      } else {
+        await window.bytaapAPI.deactivateLifetime(userId);
+      }
+      refreshCurrentTab();
+    }
+
+    async function toggleSuspend(userId) {
+      await window.bytaapAPI.toggleSuspendUser(userId);
+      refreshCurrentTab();
+    }
+
+    function openEditUserModal(userId) {
+      const u = window.bytaapStore.getUserById(userId);
+      if (!u) return;
+      document.getElementById("editUserId").value = u.id;
+      document.getElementById("editModalName").value = u.name;
+      document.getElementById("editModalEmail").value = u.email;
+      document.getElementById("editModalPhone").value = u.phone || "";
+      document.getElementById("editModalSlug").value = u.slug;
+      document.getElementById("editModalCardCode").value = u.nfcCardCode || "";
+      openModal("editUserModal");
+    }
+
+    function saveUserFromModal() {
+      const id = document.getElementById("editUserId").value;
+      const u = window.bytaapStore.getUserById(id);
+      if (!u) return;
+
+      u.name = document.getElementById("editModalName").value.trim();
+      u.email = document.getElementById("editModalEmail").value.trim();
+      u.phone = document.getElementById("editModalPhone").value.trim();
+      u.slug = document.getElementById("editModalSlug").value.trim().toLowerCase();
+      u.nfcCardCode = document.getElementById("editModalCardCode").value.trim();
+
+      window.bytaapStore.saveProfile(u);
+      closeModal("editUserModal");
+      refreshCurrentTab();
+    }
+
+    function openAddUserModal() {
+      ["addModalName", "addModalEmail", "addModalSlug", "addModalTitle", "addModalPhone", "addModalLocation", "addModalBio", "addModalCardCode"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("addModalLifetime").checked = false;
+      document.getElementById("addModalPublished").checked = true;
+      openModal("addUserModal");
+    }
+
+    function autoFillAddSlug() {
+      const name = document.getElementById("addModalName").value.trim();
+      const slugEl = document.getElementById("addModalSlug");
+      if (!slugEl.dataset.touched) {
+        slugEl.value = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      }
+    }
+
+    function createUserFromAdminModal(e) {
+      e.preventDefault();
+      try {
+        const created = window.bytaapStore.createProfileByAdmin({
+          name: document.getElementById("addModalName").value,
+          email: document.getElementById("addModalEmail").value,
+          slug: document.getElementById("addModalSlug").value,
+          title: document.getElementById("addModalTitle").value,
+          phone: document.getElementById("addModalPhone").value,
+          location: document.getElementById("addModalLocation").value,
+          bio: document.getElementById("addModalBio").value,
+          nfcCardCode: document.getElementById("addModalCardCode").value,
+          lifetime_membership: document.getElementById("addModalLifetime").checked,
+          is_published: document.getElementById("addModalPublished").checked
+        });
+        closeModal("addUserModal");
+        refreshCurrentTab();
+        showToast(`Created profile for ${created.name} (/${created.slug})`);
+      } catch (err) {
+        showToast(err.message || "Failed to create profile", "error");
+      }
+    }
+
+    // ── 3. Payment Management ──
+    function filterPaymentsTable() {
+      const q = (document.getElementById("paymentSearchInput")?.value || "").toLowerCase();
+      const statusFilter = document.getElementById("paymentStatusFilter")?.value || "all";
+      let payments = window.bytaapStore.getPayments();
+
+      if (statusFilter !== "all") {
+        payments = payments.filter(p => p.status === statusFilter);
+      }
+
+      if (q) {
+        payments = payments.filter(p =>
+          (p.transaction_id && p.transaction_id.toLowerCase().includes(q)) ||
+          (p.customer_name && p.customer_name.toLowerCase().includes(q)) ||
+          (p.email && p.email.toLowerCase().includes(q))
+        );
+      }
+
+      const tbody = document.getElementById("adminPaymentsTbody");
+      if (!tbody) return;
+
+      if (payments.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:30px; color:var(--text-muted);">No payments match filters</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = payments.map(p => `
+        <tr>
+          <td><strong>${p.customer_name}</strong></td>
+          <td><span style="font-size:0.8rem; color:var(--text-secondary);">${p.email}</span></td>
+          <td><span class="card-code-mono">${p.transaction_id}</span></td>
+          <td><span style="text-transform:capitalize; font-weight:600;">${p.payment_method.replace('_', ' ')}</span></td>
+          <td><span style="font-size:0.8rem; color:var(--text-muted);">${p.product_purchased}</span></td>
+          <td><strong style="color:#C9E610;">${parseFloat(p.amount).toLocaleString()} ETB</strong></td>
+          <td>
+            ${p.screenshot_url
+              ? `<img src="${p.screenshot_url}" class="screenshot-thumb-cell" title="Click to view full screenshot" onclick="openScreenshotModal('${p.id}')" />`
+              : '<span style="font-size:0.75rem; color:var(--text-muted);">None</span>'}
+          </td>
+          <td style="font-size:0.75rem; color:var(--text-muted);">${p.created_at}</td>
+          <td><span class="status-pill status-${p.status.toLowerCase()}">${p.status.replace('_', ' ')}</span></td>
+          <td style="text-align: right;">
+            <div class="flex gap-1" style="justify-content: flex-end;">
+              ${p.status === 'pending_verification' ? `
+                <button class="btn btn-primary btn-sm" style="font-size:0.7rem; padding:3px 8px;" onclick="approvePaymentDirect('${p.id}')">✓ Approve</button>
+                <button class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:3px 8px; color:#fb7185;" onclick="rejectPaymentDirect('${p.id}')">✕ Reject</button>
+              ` : ''}
+              <button class="btn btn-ghost btn-sm" style="font-size:0.7rem; padding:3px 8px;" onclick="openPaymentNotesModal('${p.id}')">Notes</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function approvePaymentDirect(paymentId) {
+      if (!confirm("Confirm payment approval? This will confirm the NFC order, move it to fulfillment, and activate Lifetime Membership for the customer.")) return;
+      await window.bytaapAPI.approvePayment(paymentId, "Approved by administrator.");
+      refreshCurrentTab();
+    }
+
+    async function rejectPaymentDirect(paymentId) {
+      const reason = prompt("Enter reason for rejection (e.g. invalid transaction ID, amount mismatch):", "Invalid reference ID or payment slip.");
+      if (reason === null) return;
+      await window.bytaapAPI.rejectPayment(paymentId, reason);
+      refreshCurrentTab();
+    }
+
+    function openScreenshotModal(paymentId) {
+      activeModalPaymentId = paymentId;
+      const p = window.bytaapStore.getPayments().find(x => x.id === paymentId);
+      if (!p) return;
+
+      document.getElementById("screenshotModalTxId").textContent = `${p.payment_method.toUpperCase()} • REF: ${p.transaction_id}`;
+      document.getElementById("screenshotModalImg").src = p.screenshot_url;
+
+      const approveBtn = document.getElementById("modalApproveBtn");
+      const rejectBtn = document.getElementById("modalRejectBtn");
+      if (p.status === "pending_verification") {
+        approveBtn.style.display = "inline-flex";
+        rejectBtn.style.display = "inline-flex";
+      } else {
+        approveBtn.style.display = "none";
+        rejectBtn.style.display = "none";
+      }
+
+      openModal("screenshotModal");
+    }
+
+    async function approveFromModal() {
+      if (activeModalPaymentId) {
+        await window.bytaapAPI.approvePayment(activeModalPaymentId, "Approved via screenshot lightbox audit.");
+        closeModal("screenshotModal");
+        refreshCurrentTab();
+      }
+    }
+
+    async function rejectFromModal() {
+      if (activeModalPaymentId) {
+        const reason = prompt("Enter rejection reason:", "Payment reference could not be verified.");
+        if (reason !== null) {
+          await window.bytaapAPI.rejectPayment(activeModalPaymentId, reason);
+          closeModal("screenshotModal");
+          refreshCurrentTab();
+        }
+      }
+    }
+
+    function openPaymentNotesModal(paymentId) {
+      const p = window.bytaapStore.getPayments().find(x => x.id === paymentId);
+      if (!p) return;
+      document.getElementById("notesPaymentId").value = p.id;
+      document.getElementById("notesPaymentText").value = p.internal_notes || "";
+      openModal("paymentNotesModal");
+    }
+
+    async function savePaymentNotesFromModal() {
+      const id = document.getElementById("notesPaymentId").value;
+      const notes = document.getElementById("notesPaymentText").value.trim();
+      await window.bytaapAPI.updatePaymentNotes(id, notes);
+      closeModal("paymentNotesModal");
+      refreshCurrentTab();
+    }
+
+    // ── 4. NFC Cards Inventory ──
+    function filterCardsTable() {
+      const q = (document.getElementById("cardSearchInput")?.value || "").toLowerCase();
+      let cards = window.bytaapStore.getNfcCards();
+
+      if (q) {
+        cards = cards.filter(c =>
+          c.card_code.toLowerCase().includes(q) ||
+          (c.owner_name && c.owner_name.toLowerCase().includes(q)) ||
+          (c.owner_email && c.owner_email.toLowerCase().includes(q))
+        );
+      }
+
+      const tbody = document.getElementById("adminCardsTbody");
+      if (!tbody) return;
+
+      tbody.innerHTML = cards.map(c => `
+        <tr>
+          <td><span class="card-code-mono">${c.card_code}</span></td>
+          <td>${c.card_model}</td>
+          <td><span class="status-pill status-${c.status.toLowerCase()}">${c.status}</span></td>
+          <td>${c.owner_name ? `<strong>${c.owner_name}</strong>` : '<span style="color:var(--text-muted);">Unassigned</span>'}</td>
+          <td><span style="font-size:0.8rem; color:var(--text-secondary);">${c.owner_email || '—'}</span></td>
+          <td><span style="font-size:0.75rem; color:var(--text-muted);">${c.order_number || '—'}</span></td>
+          <td style="font-size:0.75rem; color:var(--text-muted);">${c.activated_at || '—'}</td>
+          <td style="text-align: right;">
+            <div class="flex gap-1" style="justify-content: flex-end;">
+              ${c.status === 'available' ? `
+                <button class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:3px 8px;" onclick="assignCardPrompt('${c.id}')">Assign User</button>
+              ` : ''}
+              ${c.status !== 'activated' ? `
+                <button class="btn btn-primary btn-sm" style="font-size:0.7rem; padding:3px 8px;" onclick="changeCardStatus('${c.id}', 'activated')">Activate</button>
+              ` : `
+                <button class="btn btn-ghost btn-sm" style="font-size:0.7rem; padding:3px 8px; color:#fb7185;" onclick="changeCardStatus('${c.id}', 'available')">Deactivate</button>
+              `}
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openBatchGenerateModal() {
+      openModal("batchCardModal");
+    }
+
+    async function executeBatchCardGeneration() {
+      const qty = parseInt(document.getElementById("batchQty").value, 10) || 5;
+      const model = document.getElementById("batchModel").value;
+      const prefix = document.getElementById("batchPrefix").value.trim() || "BYTAAP";
+
+      await window.bytaapAPI.generateCardCodes(qty, model, prefix);
+      closeModal("batchCardModal");
+      refreshCurrentTab();
+    }
+
+    async function assignCardPrompt(cardId) {
+      const email = prompt("Enter customer email address to assign this NFC card to:");
+      if (!email) return;
+      const user = window.bytaapStore.getUserById(email.trim());
+      if (!user) {
+        alert("No user found with email " + email);
+        return;
+      }
+      await window.bytaapAPI.assignCard(cardId, user.id);
+      refreshCurrentTab();
+    }
+
+    function changeCardStatus(cardId, newStatus) {
+      window.bytaapStore.updateCardStatus(cardId, newStatus);
+      refreshCurrentTab();
+    }
+
+    async function exportInventoryCSV() {
+      const res = await window.bytaapAPI.exportCardsCSV();
+      const blob = new Blob([res.data.csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `bytaap-nfc-inventory-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // ── 5. Payment Settings Management ──
+    function renderPaymentSettings() {
+      const list = window.bytaapStore.getPaymentSettings();
+      const container = document.getElementById("adminPaymentSettingsList");
+      if (!container) return;
+
+      container.innerHTML = list.map(m => `
+        <div class="card p-5" style="border-radius: var(--r-xl); display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: var(--space-3);">
+              <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700; color:#fff;">${m.method_name}</h3>
+                <span class="card-code-mono" style="font-size:0.75rem;">${m.method_key}</span>
+              </div>
+              <span class="status-pill status-${m.is_enabled ? 'approved' : 'rejected'}">
+                ${m.is_enabled ? 'Active at Checkout' : 'Disabled'}
+              </span>
+            </div>
+
+            <div style="font-size:0.875rem; margin-bottom: 6px;">
+              <span style="color:var(--text-muted);">Account / Till:</span>
+              <strong style="color:#C9E610;">${m.account_number}</strong>
+            </div>
+            <div style="font-size:0.875rem; margin-bottom: 8px;">
+              <span style="color:var(--text-muted);">Beneficiary:</span>
+              <span>${m.account_name}</span>
+            </div>
+
+            <div style="font-size:0.8rem; color:var(--text-secondary); background:rgba(255,255,255,0.03); padding:8px 12px; border-radius:8px; white-space:pre-line; max-height:100px; overflow-y:auto;">
+              ${m.instructions}
+            </div>
+          </div>
+
+          <div class="flex gap-2" style="margin-top: var(--space-4); border-top:1px solid var(--border); padding-top:var(--space-3);">
+            <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="openEditPaymentMethodModal('${m.id}')">Edit Account & Steps</button>
+            <button class="btn btn-ghost btn-sm" onclick="togglePaymentMethodEnabled('${m.id}')">
+              ${m.is_enabled ? 'Disable' : 'Enable'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openAddPaymentMethodModal() {
+      document.getElementById("paymentMethodModalTitle").textContent = "Add New Payment Method";
+      document.getElementById("pmId").value = "";
+      document.getElementById("pmName").value = "";
+      document.getElementById("pmKey").value = "";
+      document.getElementById("pmAccountName").value = "";
+      document.getElementById("pmAccountNumber").value = "";
+      document.getElementById("pmInstructions").value = "";
+      document.getElementById("pmEnabled").checked = true;
+      openModal("paymentMethodModal");
+    }
+
+    function openEditPaymentMethodModal(methodId) {
+      const m = window.bytaapStore.getPaymentSettings().find(x => x.id === methodId);
+      if (!m) return;
+      document.getElementById("paymentMethodModalTitle").textContent = `Edit ${m.method_name}`;
+      document.getElementById("pmId").value = m.id;
+      document.getElementById("pmName").value = m.method_name;
+      document.getElementById("pmKey").value = m.method_key;
+      document.getElementById("pmAccountName").value = m.account_name;
+      document.getElementById("pmAccountNumber").value = m.account_number;
+      document.getElementById("pmInstructions").value = m.instructions;
+      document.getElementById("pmEnabled").checked = m.is_enabled;
+      openModal("paymentMethodModal");
+    }
+
+    async function savePaymentMethodFromModal() {
+      const id = document.getElementById("pmId").value;
+      const method_name = document.getElementById("pmName").value.trim();
+      const method_key = document.getElementById("pmKey").value.trim().toLowerCase();
+      const account_name = document.getElementById("pmAccountName").value.trim();
+      const account_number = document.getElementById("pmAccountNumber").value.trim();
+      const instructions = document.getElementById("pmInstructions").value.trim();
+      const is_enabled = document.getElementById("pmEnabled").checked;
+
+      if (!method_name || !method_key || !account_number) {
+        alert("Please complete required payment method fields.");
+        return;
+      }
+
+      await window.bytaapAPI.savePaymentMethod({
+        id: id || undefined,
+        method_name,
+        method_key,
+        account_name,
+        account_number,
+        instructions,
+        is_enabled
+      });
+
+      closeModal("paymentMethodModal");
+      refreshCurrentTab();
+    }
+
+    async function togglePaymentMethodEnabled(methodId) {
+      await window.bytaapAPI.togglePaymentMethod(methodId);
+      refreshCurrentTab();
+    }
+
+    // ── 6. Bulk Inquiries ──
+    function renderBulkInquiries() {
+      const list = window.bytaapStore.getBulkInquiries();
+      const tbody = document.getElementById("adminBulkTbody");
+      if (!tbody) return;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-muted);">No bulk inquiries recorded</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(b => `
+        <tr>
+          <td><strong>${b.name}</strong></td>
+          <td>${b.company_name || 'Individual'}</td>
+          <td>
+            <div>${b.email}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${b.phone}</div>
+          </td>
+          <td><strong style="color:#C9E610; font-size:1.1rem;">${b.quantity_needed} cards</strong></td>
+          <td>${b.custom_branding_required ? '✓ Yes' : 'No'}</td>
+          <td><div style="font-size:0.8rem; color:var(--text-secondary); max-width:240px;">${b.message}</div></td>
+          <td><span class="status-pill status-${b.status === 'new' ? 'pending' : 'approved'}">${b.status}</span></td>
+          <td style="text-align: right;">
+            <div class="flex gap-1" style="justify-content: flex-end;">
+              <a href="https://wa.me/${b.phone.replace(/[^0-9]/g, '')}" target="_blank" class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:3px 8px;">WhatsApp</a>
+              <button class="btn btn-ghost btn-sm" style="font-size:0.7rem; padding:3px 8px;" onclick="updateBulkStatusPrompt('${b.id}')">Status</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateBulkStatusPrompt(inquiryId) {
+      const next = prompt("Update status to (new, contacted, quoted, closed):", "contacted");
+      if (!next) return;
+      await window.bytaapAPI.updateBulkInquiryStatus(inquiryId, next.toLowerCase());
+      refreshCurrentTab();
+    }
+
+    // ── 7. Audit Logs ──
+    function renderAuditLogs() {
+      const logs = window.bytaapStore.getLogs();
+      const tbody = document.getElementById("adminLogsTbody");
+      if (!tbody) return;
+
+      tbody.innerHTML = logs.map(l => `
+        <tr>
+          <td style="color:var(--text-muted);">${l.timestamp}</td>
+          <td><span class="status-pill status-fulfillment" style="font-size:0.7rem;">${l.type}</span></td>
+          <td><code>${l.path}</code></td>
+          <td><span class="status-pill status-approved" style="font-size:0.7rem;">${l.status}</span></td>
+          <td style="color:var(--text-muted); font-family:monospace;">${l.ip}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ── 8. Admin Profile Builder ──
+    let abActiveId = null;
+    let abServices = [];
+    let abPortfolio = [];
+    let abSkills = [];
+    let abSocials = [];
+
+    function openUserInAdminBuilder(userId) {
+      abActiveId = userId;
+      switchAdminTab("builder");
+    }
+
+    function initAdminBuilderTab() {
+      const users = window.bytaapStore.getUsers();
+      const sel = document.getElementById("adminBuilderUserSelect");
+      if (!sel) return;
+      sel.innerHTML = users.map(u => `<option value="${u.id}">${u.name} (/${u.slug})</option>`).join("");
+      if (!abActiveId || !users.some(u => u.id === abActiveId)) {
+        const nonAdmin = users.find(u => u.role !== "admin") || users[0];
+        abActiveId = nonAdmin ? nonAdmin.id : null;
+      }
+      if (abActiveId) {
+        sel.value = abActiveId;
+        loadUserIntoAdminBuilder(abActiveId);
+      }
+    }
+
+    function loadUserIntoAdminBuilder(userId) {
+      const u = window.bytaapStore.getUserById(userId);
+      if (!u) return;
+      abActiveId = u.id;
+      document.getElementById("abName").value = u.name || "";
+      document.getElementById("abTitle").value = u.title || "";
+      document.getElementById("abSlug").value = u.slug || "";
+      document.getElementById("abLocation").value = u.location || "";
+      document.getElementById("abPhone").value = u.phone || "";
+      document.getElementById("abEmail").value = u.email || "";
+      document.getElementById("abAvatar").value = u.avatar || "";
+      document.getElementById("abCover").value = u.cover || "";
+      document.getElementById("abBio").value = u.bio || "";
+      document.getElementById("abMode").value = (u.appearance && u.appearance.mode) || "dark";
+      const acc = (u.appearance && u.appearance.accentColor) || u.theme_color || "#C9E610";
+      document.getElementById("abAccent").value = acc;
+      document.getElementById("abCardCode").value = u.nfcCardCode || "";
+      document.getElementById("abLifetime").checked = !!u.lifetime_membership;
+      document.getElementById("abPublished").checked = u.is_published !== false;
+      document.getElementById("abVideo").value = (u.video_embeds && u.video_embeds[0] && u.video_embeds[0].url) || "";
+      document.getElementById("abCv").value = u.cv_url || "";
+      document.getElementById("abPreviewLink").href = `profile.html?u=${u.slug}`;
+
+      abServices = [...(u.services || [])];
+      abPortfolio = [...(u.portfolio_projects || [])];
+      abSkills = [...(u.skills || [])];
+      abSocials = [...(u.social_links || [])];
+      renderAbLists();
+      updateAdminBuilderPreview();
+    }
+
+    function renderAbLists() {
+      document.getElementById("abServicesList").innerHTML = abServices.length === 0
+        ? `<div style="font-size:0.82rem; color:var(--text-muted);">No services added.</div>`
+        : abServices.map((s, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.03); border-radius:8px; margin-bottom:6px;">
+            <div><strong>${s.title}</strong> <span style="color:#C9E610; font-size:0.8rem;">${s.price || s.rate || ''} (${s.pricingModel || s.rateType || 'hourly'})</span></div>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:#fb7185;" onclick="abServices.splice(${i},1); renderAbLists(); updateAdminBuilderPreview();">✕</button>
+          </div>`).join("");
+
+      document.getElementById("abPortfolioList").innerHTML = abPortfolio.length === 0
+        ? `<div style="font-size:0.82rem; color:var(--text-muted);">No portfolio projects added.</div>`
+        : abPortfolio.map((p, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.03); border-radius:8px; margin-bottom:6px;">
+            <div><strong>${p.title}</strong> <span style="color:#00AEF0; font-size:0.78rem;">${p.category || ''}</span></div>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:#fb7185;" onclick="abPortfolio.splice(${i},1); renderAbLists(); updateAdminBuilderPreview();">✕</button>
+          </div>`).join("");
+
+      document.getElementById("abSkillsList").innerHTML = abSkills.map((sk, i) => `
+        <span style="padding:4px 10px; border-radius:999px; background:rgba(201,230,16,0.12); border:1px solid rgba(201,230,16,0.3); color:#C9E610; font-size:0.78rem;">
+          ${sk} <span style="cursor:pointer; margin-left:4px;" onclick="abSkills.splice(${i},1); renderAbLists(); updateAdminBuilderPreview();">×</span>
+        </span>`).join("");
+
+      document.getElementById("abSocialsList").innerHTML = abSocials.length === 0
+        ? `<div style="font-size:0.82rem; color:var(--text-muted);">No social links added.</div>`
+        : abSocials.map((l, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.03); border-radius:8px; margin-bottom:6px;">
+            <div><strong>${l.name}</strong>: <span style="font-size:0.78rem; color:var(--text-muted);">${l.url}</span></div>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:#fb7185;" onclick="abSocials.splice(${i},1); renderAbLists(); updateAdminBuilderPreview();">✕</button>
+          </div>`).join("");
+    }
+
+    function abAddService() {
+      const title = prompt("Service Name:");
+      if (!title) return;
+      const pricingModel = prompt("Pricing model (hourly, fixed, project, starting_from, custom):", "hourly") || "hourly";
+      const price = prompt("Price (e.g. 85 or 2500):", "85") || "";
+      abServices.push({ title: title.trim(), pricingModel, price: price.trim(), currency: "USD", visible: true });
+      renderAbLists(); updateAdminBuilderPreview();
+    }
+    function abAddPortfolio() {
+      const title = prompt("Project Title:");
+      if (!title) return;
+      const category = prompt("Category (e.g. Branding, Web):", "Work") || "Work";
+      const link = prompt("Project URL:", "https://") || "";
+      abPortfolio.push({ title: title.trim(), category: category.trim(), link: link.trim(), visible: true });
+      renderAbLists(); updateAdminBuilderPreview();
+    }
+    function abAddSkill() {
+      const inp = document.getElementById("abSkillInput");
+      const val = inp.value.trim();
+      if (val && !abSkills.includes(val)) { abSkills.push(val); inp.value = ""; renderAbLists(); updateAdminBuilderPreview(); }
+    }
+    function abAddSocial() {
+      const name = prompt("Platform Label (e.g. LinkedIn, Instagram, Website):");
+      if (!name) return;
+      const url = prompt("URL:", "https://");
+      if (!url) return;
+      abSocials.push({ platform: name.toLowerCase(), name: name.trim(), url: url.trim(), visible: true });
+      renderAbLists(); updateAdminBuilderPreview();
+    }
+
+    function updateAdminBuilderPreview() {
+      const isLight = document.getElementById("abMode").value === "light";
+      const accent = document.getElementById("abAccent").value || "#C9E610";
+      const vp = document.getElementById("abPrevViewport");
+      vp.style.background = isLight ? "#F8FAFC" : "#080910";
+      vp.style.color = isLight ? "#0F172A" : "#F5F5F7";
+
+      const cov = document.getElementById("abPrevCover");
+      const covUrl = document.getElementById("abCover").value.trim();
+      cov.style.backgroundImage = covUrl ? `url('${covUrl}')` : "none";
+      cov.style.backgroundColor = accent;
+
+      document.getElementById("abPrevAvatar").src = document.getElementById("abAvatar").value.trim() || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80";
+      document.getElementById("abPrevName").textContent = document.getElementById("abName").value || "Profile Name";
+      document.getElementById("abPrevTitle").textContent = document.getElementById("abTitle").value || "";
+      document.getElementById("abPrevBio").textContent = document.getElementById("abBio").value || "";
+      document.getElementById("abPrevBtn").style.background = accent;
+
+      const cardBg = isLight ? "rgba(0,0,0,0.04)" : "rgba(255,255,255,0.05)";
+      document.getElementById("abPrevServices").innerHTML = abServices.map(s => `
+        <div style="background:${cardBg}; padding:6px 10px; border-radius:8px; margin-bottom:4px; display:flex; justify-content:space-between; font-size:0.74rem;">
+          <strong>${s.title}</strong><span style="color:${accent}; font-weight:700;">${s.price || s.rate || ''}</span>
+        </div>`).join("");
+      document.getElementById("abPrevSkills").innerHTML = abSkills.map(sk => `
+        <span style="font-size:0.65rem; padding:2px 8px; border-radius:999px; background:${cardBg};">${sk}</span>`).join("");
+      document.getElementById("abPrevSocials").innerHTML = abSocials.map(l => `
+        <div style="background:${cardBg}; padding:6px 10px; border-radius:8px; font-size:0.72rem; display:flex; justify-content:space-between;">
+          <span>${l.name}</span><span style="color:${accent};">↗</span>
+        </div>`).join("");
+    }
+
+    function saveAdminBuilderProfile() {
+      if (!abActiveId) return;
+      const slug = document.getElementById("abSlug").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+      const name = document.getElementById("abName").value.trim();
+      if (!name || !slug) { showToast("Name and slug are required", "error"); return; }
+
+      const existing = window.bytaapStore.getUserById(abActiveId) || {};
+      const vid = document.getElementById("abVideo").value.trim();
+      const updated = window.bytaapStore.saveProfile({
+        id: abActiveId,
+        name,
+        title: document.getElementById("abTitle").value.trim(),
+        slug,
+        location: document.getElementById("abLocation").value.trim(),
+        phone: document.getElementById("abPhone").value.trim(),
+        email: document.getElementById("abEmail").value.trim(),
+        avatar: document.getElementById("abAvatar").value.trim(),
+        cover: document.getElementById("abCover").value.trim(),
+        bio: document.getElementById("abBio").value.trim(),
+        theme_color: document.getElementById("abAccent").value,
+        appearance: {
+          ...(existing.appearance || {}),
+          mode: document.getElementById("abMode").value,
+          accentColor: document.getElementById("abAccent").value
+        },
+        nfcCardCode: document.getElementById("abCardCode").value.trim() || null,
+        lifetime_membership: document.getElementById("abLifetime").checked,
+        is_published: document.getElementById("abPublished").checked,
+        services: abServices,
+        portfolio_projects: abPortfolio,
+        skills: abSkills,
+        social_links: abSocials,
+        video_embeds: vid ? [{ title: "Intro Video", url: vid }] : [],
+        cv_url: document.getElementById("abCv").value.trim()
+      });
+      document.getElementById("abPreviewLink").href = `profile.html?u=${updated.slug}`;
+      initAdminBuilderTab();
+      showToast(`Saved & published ${updated.name} (/${updated.slug})`);
+    }
+
+    // Modal Helpers
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function adminLogout() {
+      window.bytaapStore.logout();
+      window.location.href = "login.html";
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      checkAdminAuth();
+      refreshCurrentTab();
+    });
+  </script>
+</body>
+</html>

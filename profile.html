@@ -1,0 +1,575 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="pageTitle">Professional Profile — Taap</title>
+  <meta name="description" id="metaDesc" content="View professional digital profile, services, portfolio, and contact details on Taap." />
+  <meta property="og:title" id="ogTitle" content="Professional Profile — Taap" />
+  <meta property="og:description" id="ogDesc" content="Your professional identity, ready to share." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="store.js"></script>
+  <script src="supabase.js"></script>
+  <script src="api.js"></script>
+  <style>
+    .pub-profile-page {
+      min-height: 100vh;
+      background: #080910;
+      color: #F5F5F7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 72px;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+    .profile-card-container {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      background: #12131D;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .profile-cover-img {
+      height: 190px;
+      width: 100%;
+      background-size: cover;
+      background-position: center;
+      background-color: #171824;
+      position: relative;
+    }
+    .profile-header-body {
+      padding: 0 28px 28px;
+      text-align: center;
+      position: relative;
+      margin-top: -58px;
+    }
+    .profile-header-body.left-aligned {
+      text-align: left;
+    }
+    .profile-avatar-img {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 4px solid #12131D;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      object-fit: cover;
+      background: #171824;
+      display: inline-block;
+    }
+    .quick-action-strip {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+    .profile-header-body.left-aligned .quick-action-strip {
+      justify-content: flex-start;
+    }
+    .quick-act-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .quick-act-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--profile-accent, #C9E610);
+      color: var(--profile-accent, #C9E610);
+    }
+    .prof-section {
+      text-align: left;
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--profile-border, rgba(255,255,255,0.08));
+    }
+    .prof-section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.6;
+      margin-bottom: 12px;
+    }
+    .service-card-item {
+      background: var(--profile-card, #171824);
+      border: 1px solid var(--profile-border, rgba(255,255,255,0.08));
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .portfolio-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .portfolio-item-card {
+      background: var(--profile-card, #171824);
+      border: 1px solid var(--profile-border, rgba(255,255,255,0.08));
+      border-radius: 16px;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .portfolio-item-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--profile-accent, #C9E610);
+    }
+    .portfolio-thumb-wrap {
+      width: 100%;
+      height: 200px;
+      overflow: hidden;
+      background: #080910;
+    }
+    .portfolio-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .social-links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .social-pill {
+      background: var(--profile-card, #171824);
+      border: 1px solid var(--profile-border, rgba(255,255,255,0.08));
+      border-radius: var(--profile-btn-radius, 14px);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: inherit;
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .social-pill:hover {
+      border-color: var(--profile-accent, #C9E610);
+      transform: translateY(-1px);
+    }
+    .video-container {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--profile-border, rgba(255,255,255,0.08));
+    }
+    .video-container iframe {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%; border: none;
+    }
+    @media (max-width: 480px) {
+      .profile-header-body { padding: 0 18px 22px; }
+      .service-card-item { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body class="pub-profile-page" id="pubBody">
+
+  <!-- Draft Preview Banner (Only shown to owner if unpublished) -->
+  <div id="draftBanner" style="display:none; width:100%; max-width:620px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.4); border-radius:12px; padding:10px 16px; margin-bottom:14px; justify-content:space-between; align-items:center; font-size:0.85rem;">
+    <span><strong>Draft Mode:</strong> Only you can see this preview.</span>
+    <a href="editor.html" class="btn btn-secondary btn-sm">Back to Studio</a>
+  </div>
+
+  <!-- Draft / Not Found State -->
+  <div id="unavailableState" style="display:none; width:100%; max-width:520px; margin:80px auto; text-align:center; background:#12131D; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:40px 24px;">
+    <h1 style="font-size:1.5rem; font-weight:800; margin-bottom:8px;">Profile Unavailable</h1>
+    <p style="color:#A1A3B5; font-size:0.95rem; margin-bottom:20px;">This profile is either in draft mode or does not exist.</p>
+    <a href="index.html" class="btn btn-primary btn-sm">Go to Taap</a>
+  </div>
+
+  <!-- Main Public Profile Card -->
+  <main class="profile-card-container" id="profileMainCard">
+    <div id="profCover" class="profile-cover-img"></div>
+
+    <div class="profile-header-body" id="profHeaderBody">
+      <img id="profAvatar" src="" alt="Profile Photo" class="profile-avatar-img" />
+
+      <div style="margin-top:12px;">
+        <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center;">
+          <h1 id="profName" style="font-size:1.75rem; font-weight:800; font-family:var(--font-display); margin:0;">Loading...</h1>
+          <span id="profVerifiedBadge" style="display:none; color:#00AEF0; font-size:1.1rem;" title="Verified Identity">✓</span>
+        </div>
+        <div id="profTitle" style="font-size:1rem; opacity:0.82; margin-top:4px; font-weight:500;"></div>
+        <div id="profLocation" style="font-size:0.82rem; opacity:0.65; margin-top:4px;"></div>
+
+        <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;" id="profBadgesRow">
+          <span id="profLifetimeBadge" class="badge-lifetime" style="display:none;">NFC Lifetime Member</span>
+        </div>
+      </div>
+
+      <!-- Save Contact Primary Action -->
+      <div style="margin-top:20px;">
+        <button type="button" id="btnSaveContact" class="btn btn-primary btn-lg" style="width:100%;" onclick="triggerVCardDownload()">
+          Save Contact (vCard)
+        </button>
+      </div>
+
+      <!-- Direct Contact Strip -->
+      <div class="quick-action-strip" id="quickActionStrip">
+        <a id="actCall" href="#" class="quick-act-btn" onclick="trackAction('phone_click')">📞 Call</a>
+        <a id="actWhatsApp" href="#" target="_blank" class="quick-act-btn" onclick="trackAction('whatsapp_click')">💬 WhatsApp</a>
+        <a id="actEmail" href="#" class="quick-act-btn" onclick="trackAction('email_click')">✉️ Email</a>
+        <a id="actWebsite" href="#" target="_blank" class="quick-act-btn" style="display:none;" onclick="trackAction('social_click', 'Website')">🌐 Website</a>
+      </div>
+
+      <!-- Professional Introduction -->
+      <p id="profBio" style="font-size:0.95rem; line-height:1.65; opacity:0.88; margin-top:12px;"></p>
+
+      <!-- Services & Pricing -->
+      <div id="servicesSection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Services & Pricing</div>
+        <div id="profServicesGrid" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+
+      <!-- Portfolio Projects -->
+      <div id="portfolioSection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Portfolio</div>
+        <div id="profPortfolioGrid" class="portfolio-grid"></div>
+      </div>
+
+      <!-- Skills & Specialties -->
+      <div id="skillsSection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Skills & Specialties</div>
+        <div id="profSkillsGrid" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+      </div>
+
+      <!-- Introduction Video -->
+      <div id="videoSection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Introduction Video</div>
+        <div class="video-container">
+          <iframe id="videoIframe" src="" allowfullscreen loading="lazy"></iframe>
+        </div>
+      </div>
+
+      <!-- CV & Portfolio Document Downloads -->
+      <div id="cvSection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Documents</div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <a id="btnDownloadCv" href="#" target="_blank" class="btn btn-secondary" style="width:100%; display:none;">Download CV / Resume (PDF)</a>
+          <a id="btnDownloadDeck" href="#" target="_blank" class="btn btn-secondary" style="width:100%; display:none;">Download Portfolio Deck (PDF)</a>
+        </div>
+      </div>
+
+      <!-- Social Links -->
+      <div id="socialsSection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Connect</div>
+        <div id="profSocialsGrid" class="social-links-grid"></div>
+      </div>
+
+      <!-- Contact Inquiry Section -->
+      <div id="inquirySection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Direct Inquiry</div>
+        <div style="background:var(--profile-card, #171824); border:1px solid var(--profile-border, rgba(255,255,255,0.08)); border-radius:14px; padding:16px;">
+          <div style="font-size:0.9rem; font-weight:600; margin-bottom:8px;">Interested in working together?</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a id="inqEmail" href="#" class="btn btn-primary btn-sm" onclick="trackAction('email_click')">Send Email</a>
+            <a id="inqWhatsApp" href="#" target="_blank" class="btn btn-secondary btn-sm" onclick="trackAction('whatsapp_click')">Message on WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimal Verified Footer -->
+      <div style="margin-top:28px; padding-top:16px; border-top:1px solid var(--profile-border, rgba(255,255,255,0.08)); font-size:0.75rem; opacity:0.55; text-align:center;">
+        <span id="profCardSerialWrap" style="display:none;">NFC Serial: <span id="profCardSerial"></span> • </span>
+        <a href="index.html" style="color:inherit; text-decoration:none; font-weight:600;">Taap Identity</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const PLATFORM_ICONS = {
+      website: "🌐", linkedin: "💼", instagram: "📸", facebook: "📘",
+      tiktok: "🎵", youtube: "🎬", x: "𝕏", whatsapp: "💬", custom: "🔗"
+    };
+    let activeProfile = null;
+    let visitSource = "direct";
+
+    function detectTrafficSource() {
+      const p = new URLSearchParams(window.location.search);
+      const src = (p.get("src") || "").toLowerCase();
+      if (src === "nfc" || src === "qr") return src;
+      if (document.referrer && !document.referrer.includes(window.location.host)) return "referral";
+      return "direct";
+    }
+
+    function trackAction(eventType, label = "") {
+      if (!activeProfile || !window.bytaapStore) return;
+      window.bytaapStore.trackAnalyticsEvent(activeProfile.slug, eventType, { source: visitSource, label });
+    }
+
+    function formatServicePrice(s) {
+      if (s.pricingModel === "custom") return "Custom Quote";
+      const sym = s.currency === "ETB" ? "ETB " : (s.currency === "EUR" ? "€" : "$");
+      const raw = s.price || s.rate || "";
+      const val = raw ? ((String(raw).includes("$") || String(raw).includes("ETB")) ? raw : `${sym}${raw}`) : "Inquire";
+      if (s.pricingModel === "starting_from") return `Starting from ${val}`;
+      if (s.pricingModel === "hourly" || s.rateType === "hourly") return `${val} / hr`;
+      if (s.pricingModel === "project" || s.rateType === "project") return `${val} / project`;
+      return val;
+    }
+
+    function applyProfileAppearance(u) {
+      const app = u.appearance || {};
+      const isLight = app.mode === "light";
+      const accent = app.accentColor || u.theme_color || "#C9E610";
+      const btnRad = app.buttonStyle === "pill" ? "999px" : (app.buttonStyle === "sharp" ? "4px" : "12px");
+
+      const body = document.getElementById("pubBody");
+      const card = document.getElementById("profileMainCard");
+      body.style.fontFamily = app.fontFamily || "'Plus Jakarta Sans', sans-serif";
+      body.style.setProperty("--profile-accent", accent);
+      body.style.setProperty("--profile-btn-radius", btnRad);
+
+      if (isLight) {
+        body.style.background = app.backgroundStyle === "gradient" ? `radial-gradient(circle at 50% 0%, ${accent}18, #F8FAFC 60%)` : "#F8FAFC";
+        body.style.color = "#0F172A";
+        body.style.setProperty("--profile-card", "#F1F5F9");
+        body.style.setProperty("--profile-border", "rgba(15, 23, 42, 0.08)");
+        card.style.background = "#FFFFFF";
+        card.style.borderColor = "rgba(15, 23, 42, 0.08)";
+        document.getElementById("profAvatar").style.borderColor = "#FFFFFF";
+      } else {
+        body.style.background = app.backgroundStyle === "gradient" ? `radial-gradient(circle at 50% 0%, ${accent}18, #080910 60%)` : "#080910";
+        body.style.color = "#F5F5F7";
+        body.style.setProperty("--profile-card", "#171824");
+        body.style.setProperty("--profile-border", "rgba(255, 255, 255, 0.08)");
+        card.style.background = "#12131D";
+      }
+
+      if (app.layout === "left") {
+        document.getElementById("profHeaderBody").classList.add("left-aligned");
+        document.getElementById("profBadgesRow").style.justifyContent = "flex-start";
+      }
+
+      const saveBtn = document.getElementById("btnSaveContact");
+      saveBtn.style.background = accent;
+      saveBtn.style.color = (isLight && accent.toLowerCase() === "#171824") ? "#FFFFFF" : "#080910";
+      saveBtn.style.borderRadius = btnRad;
+
+      const cov = document.getElementById("profCover");
+      cov.style.backgroundPosition = app.coverPosition || "center";
+      if (u.cover) cov.style.backgroundImage = `url('${u.cover}')`;
+      else cov.style.backgroundColor = accent;
+    }
+
+    async function loadPublicProfile() {
+      visitSource = detectTrafficSource();
+      const urlParams = new URLSearchParams(window.location.search);
+      let slug = urlParams.get("u");
+
+      if (!slug) {
+        const list = await window.bytaapAPI.getProfessionals();
+        slug = (list.ok && list.data.length > 0) ? list.data[0].slug : "sofia-chen";
+      }
+
+      const res = await window.bytaapAPI.getProfile(slug);
+      if (!res.ok || !res.data) {
+        document.getElementById("profileMainCard").style.display = "none";
+        document.getElementById("unavailableState").style.display = "block";
+        return;
+      }
+
+      const u = res.data;
+      activeProfile = u;
+
+      // Check draft status
+      const sess = window.bytaapStore.getCurrentSession();
+      const isOwnerOrAdmin = sess && sess.user && (sess.user.id === u.id || sess.user.role === "admin");
+      if (u.is_published === false) {
+        if (!isOwnerOrAdmin) {
+          document.getElementById("profileMainCard").style.display = "none";
+          document.getElementById("unavailableState").style.display = "block";
+          return;
+        } else {
+          document.getElementById("draftBanner").style.display = "flex";
+        }
+      }
+
+      // Track real view event
+      window.bytaapStore.trackAnalyticsEvent(u.slug, "view", { source: visitSource });
+
+      // Update SEO & OG metadata
+      document.title = `${u.name} — ${u.title || "Professional Profile"} | Taap`;
+      document.getElementById("ogTitle").content = `${u.name} — ${u.title || "Taap"}`;
+      document.getElementById("ogDesc").content = u.bio || "Professional digital identity on Taap.";
+
+      applyProfileAppearance(u);
+
+      document.getElementById("profName").textContent = u.name;
+      document.getElementById("profTitle").textContent = u.title || "";
+      document.getElementById("profLocation").textContent = u.location ? `📍 ${u.location}` : "";
+      document.getElementById("profBio").textContent = u.bio || "";
+      document.getElementById("profAvatar").src = u.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80";
+
+      if (u.nfcCardCode) {
+        document.getElementById("profCardSerialWrap").style.display = "inline";
+        document.getElementById("profCardSerial").textContent = u.nfcCardCode;
+      }
+      document.getElementById("profLifetimeBadge").style.display = u.lifetime_membership ? "inline-flex" : "none";
+      document.getElementById("profVerifiedBadge").style.display = u.verified ? "inline" : "none";
+
+      // Direct Contact Actions
+      if (u.phone) {
+        document.getElementById("actCall").href = `tel:${u.phone}`;
+        const waUrl = `https://wa.me/${u.phone.replace(/[^0-9]/g, "")}`;
+        document.getElementById("actWhatsApp").href = waUrl;
+        document.getElementById("inqWhatsApp").href = waUrl;
+      } else {
+        document.getElementById("actCall").style.display = "none";
+        document.getElementById("actWhatsApp").style.display = "none";
+        document.getElementById("inqWhatsApp").style.display = "none";
+      }
+      if (u.email) {
+        document.getElementById("actEmail").href = `mailto:${u.email}`;
+        document.getElementById("inqEmail").href = `mailto:${u.email}`;
+      } else {
+        document.getElementById("actEmail").style.display = "none";
+        document.getElementById("inqEmail").style.display = "none";
+      }
+
+      const vis = (u.appearance && u.appearance.visibility) || {};
+      const accent = (u.appearance && u.appearance.accentColor) || u.theme_color || "#C9E610";
+
+      // Services & Pricing
+      const services = (u.services || []).filter(s => s.visible !== false);
+      if (vis.services !== false && services.length > 0) {
+        document.getElementById("servicesSection").style.display = "block";
+        document.getElementById("profServicesGrid").innerHTML = services.map(s => `
+          <div class="service-card-item">
+            <div style="display:flex; align-items:center; gap:12px;">
+              ${s.image ? `<img src="${s.image}" style="width:46px; height:46px; border-radius:10px; object-fit:cover; flex-shrink:0;" />` : ''}
+              <div>
+                <div style="font-weight:700; font-size:0.95rem;">${s.title}</div>
+                ${s.desc ? `<div style="font-size:0.82rem; opacity:0.72; margin-top:2px;">${s.desc}</div>` : ''}
+              </div>
+            </div>
+            <div style="font-weight:700; font-size:0.85rem; color:${accent}; white-space:nowrap;">
+              ${formatServicePrice(s)}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Portfolio
+      const portfolio = (u.portfolio_projects || []).filter(p => p.visible !== false);
+      if (vis.portfolio !== false && portfolio.length > 0) {
+        document.getElementById("portfolioSection").style.display = "block";
+        document.getElementById("profPortfolioGrid").innerHTML = portfolio.map(p => `
+          <div class="portfolio-item-card">
+            ${p.image ? `<div class="portfolio-thumb-wrap"><img src="${p.image}" alt="${p.title}" loading="lazy" /></div>` : ''}
+            <div style="padding:16px;">
+              <div style="font-size:0.72rem; text-transform:uppercase; color:${accent}; font-weight:700; margin-bottom:2px;">${p.category || ''}</div>
+              <div style="font-weight:700; font-size:1.05rem;">${p.title}</div>
+              <div style="font-size:0.85rem; opacity:0.78; margin-top:4px; line-height:1.5;">${p.desc || ''}</div>
+              <div style="display:flex; gap:14px; margin-top:10px;">
+                ${p.link ? `<a href="${p.link}" target="_blank" onclick="trackAction('portfolio_click', '${p.title.replace(/'/g, '')}')" style="font-size:0.82rem; color:${accent}; font-weight:600; text-decoration:none;">View Project ↗</a>` : ''}
+                ${p.videoUrl ? `<a href="${p.videoUrl}" target="_blank" onclick="trackAction('portfolio_click', '${p.title.replace(/'/g, '')} Video')" style="font-size:0.82rem; color:#00AEF0; font-weight:600; text-decoration:none;">Watch Video ↗</a>` : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Skills
+      const skills = u.skills || [];
+      if (vis.skills !== false && skills.length > 0) {
+        document.getElementById("skillsSection").style.display = "block";
+        document.getElementById("profSkillsGrid").innerHTML = skills.map(sk => `
+          <span style="font-size:0.8rem; font-weight:600; background:var(--profile-card); border:1px solid var(--profile-border); border-radius:999px; padding:5px 12px;">${sk}</span>
+        `).join('');
+      }
+
+      // Video Embed
+      if (vis.video !== false && u.video_embeds && u.video_embeds.length > 0 && u.video_embeds[0].url) {
+        document.getElementById("videoSection").style.display = "block";
+        document.getElementById("videoIframe").src = u.video_embeds[0].url;
+      }
+
+      // CV / Deck Downloads
+      if (vis.cv !== false && (u.cv_url || u.deck_url)) {
+        document.getElementById("cvSection").style.display = "block";
+        if (u.cv_url) {
+          const btn = document.getElementById("btnDownloadCv");
+          btn.style.display = "inline-flex"; btn.href = u.cv_url;
+        }
+        if (u.deck_url) {
+          const deck = document.getElementById("btnDownloadDeck");
+          deck.style.display = "inline-flex"; deck.href = u.deck_url;
+        }
+      }
+
+      // Social Links
+      const socials = (u.social_links || []).filter(s => s.visible !== false);
+      if (vis.socials !== false && socials.length > 0) {
+        document.getElementById("socialsSection").style.display = "block";
+        document.getElementById("profSocialsGrid").innerHTML = socials.map(s => {
+          const icon = PLATFORM_ICONS[s.platform || s.icon] || "🔗";
+          return `
+            <a href="${s.url}" target="_blank" class="social-pill" onclick="trackAction('social_click', '${s.name.replace(/'/g, '')}')">
+              <span>${icon}</span>
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${s.name}</span>
+            </a>
+          `;
+        }).join('');
+      }
+
+      // Inquiry section
+      if (vis.inquiry !== false && (u.email || u.phone)) {
+        document.getElementById("inquirySection").style.display = "block";
+      }
+    }
+
+    function triggerVCardDownload() {
+      if (!activeProfile) return;
+      trackAction("vcard_save");
+      const u = activeProfile;
+      const vcard = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `FN:${u.name}`,
+        `N:${u.name.split(" ").slice(1).join(" ") || ""};${u.name.split(" ")[0]};;;`,
+        u.title ? `TITLE:${u.title}` : "",
+        u.email ? `EMAIL;TYPE=INTERNET,WORK:${u.email}` : "",
+        u.phone ? `TEL;TYPE=CELL:${u.phone}` : "",
+        u.location ? `ADR;TYPE=WORK:;;;${u.location};;;` : "",
+        `URL:${window.location.href}`,
+        u.bio ? `NOTE:${u.bio.replace(/\n/g, " ")}` : "",
+        "END:VCARD"
+      ].filter(Boolean).join("\r\n");
+
+      const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${u.slug}-contact.vcf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("Contact card (.vcf) downloaded");
+    }
+
+    document.addEventListener("DOMContentLoaded", loadPublicProfile);
+  </script>
+</body>
+</html>
