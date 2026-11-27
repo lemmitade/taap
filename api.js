@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Taap Platform — api.js (Service Layer & Gateway Architecture)
    Prepared for future automatic payment gateway integrations (Chapa, Telebirr SuperApp, Stripe)
    ============================================================ */
@@ -23,88 +23,113 @@ class TaapAPI {
     });
   }
 
-  // ── Authentication ──
-  async sendOtp(email) {
+  // ── Authentication (Neon PostgreSQL + Email OTP) ──
+  _syncUserSession(user, token) {
+    if (!user) return null;
+    const existing = this.store.getUserById(user.id);
+    if (!existing) {
+      const users = this.store.getUsers();
+      users.unshift(user);
+      this.store.setItem('bytaap_profiles_v2', users);
+    } else {
+      this.store.saveProfile(user);
+    }
+    const sess = this.store.setSession(user);
+    if (token) {
+      sess.token = token;
+      localStorage.setItem('bytaap_session_v2', JSON.stringify(sess));
+    }
+    return sess;
+  }
+
+  async signup({ fullName, email, password, confirmPassword }) {
     try {
-      const r = await fetch('/api/auth/otp/send', {
+      const r = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, email, password, confirmPassword })
+      });
+      const j = await r.json();
+      return this._respond(j.ok ? j : null, r.status, j.error || null);
+    } catch (err) {
+      return this._respond(null, 500, err.message);
+    }
+  }
+
+  async sendOtp(email, purpose = 'login') {
+    try {
+      const r = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, purpose })
+      });
+      const j = await r.json();
+      return this._respond(j.ok ? j : null, r.status, j.error || null);
+    } catch (err) {
+      return this._respond(null, 500, err.message);
+    }
+  }
+
+  async resendOtp(email) {
+    try {
+      const r = await fetch('/api/auth/resend-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email })
       });
       const j = await r.json();
-      if (r.ok && j.ok) return this._respond(j, 200);
-      if (!r.ok && j.error) return this._respond(null, r.status, j.error);
-    } catch (e) {}
-
-    try {
-      const res = this.store.sendOtp(email);
-      return this._respond({ ...res, sent: false, fallbackCode: res.code }, 200);
+      return this._respond(j.ok ? j : null, r.status, j.error || null);
     } catch (err) {
-      return this._respond(null, 400, err.message);
+      return this._respond(null, 500, err.message);
     }
   }
 
-  async verifyOtp(email, code) {
+  async verifyOtp(email, otp) {
     try {
-      const r = await fetch('/api/auth/otp/verify', {
+      const r = await fetch('/api/auth/verify-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code })
+        body: JSON.stringify({ email, otp })
       });
       const j = await r.json();
       if (r.ok && j.ok) {
-        let user = j.user;
-        if (!user) {
-          // Local store user lookup/auto-create if Neon not connected on server
-          const existing = this.store.getUserById(email);
-          if (existing) {
-            user = existing;
-          } else {
-            const localRes = this.store.verifyOtp(email, '123456');
-            user = localRes.session.user;
-            j.isNewUser = localRes.isNewUser;
-          }
-        } else {
-          // Sync Neon user into local session/store
-          const existing = this.store.getUserById(user.id);
-          if (!existing) {
-            const users = this.store.getUsers();
-            users.unshift(user);
-            this.store.setItem('bytaap_profiles_v2', users);
-          } else {
-            this.store.saveProfile(user);
-          }
+        if (j.purpose === 'reset') {
+          return this._respond(j, 200);
         }
-        const session = this.store.setSession(user);
+        const session = this._syncUserSession(j.user, j.token);
         return this._respond({ ok: true, isNewUser: j.isNewUser, session }, 200);
       }
-      if (!r.ok && j.error) return this._respond(null, r.status, j.error);
-    } catch (e) {}
-
-    try {
-      const res = this.store.verifyOtp(email, code);
-      return this._respond(res, 200);
+      return this._respond(null, r.status, j.error || 'Verification failed', j.code);
     } catch (err) {
-      return this._respond(null, 400, err.message);
+      return this._respond(null, 500, err.message);
     }
   }
 
   async login(email, password) {
     try {
-      const session = this.store.login(email, password);
-      return this._respond(session, 200);
+      const r = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const j = await r.json();
+      if (r.ok && j.ok) {
+        const session = this._syncUserSession(j.user, j.token);
+        return this._respond(session, 200);
+      }
+      return this._respond(null, r.status, j.error || 'Invalid credentials');
     } catch (err) {
-      return this._respond(null, 401, err.message);
+      try {
+        const session = this.store.login(email, password);
+        return this._respond(session, 200);
+      } catch (e2) {
+        return this._respond(null, 401, e2.message);
+      }
     }
   }
 
   async register({ email, name, password, slug }) {
-    try {
-      const session = this.store.register({ email, name, password, slug });
-      return this._respond(session, 201);
-    } catch (err) {
-      return this._respond(null, 400, err.message);
-    }
+    return this.signup({ fullName: name, email, password, confirmPassword: password });
   }
 
   async getCurrentSession() {
@@ -116,9 +141,18 @@ class TaapAPI {
     return this._respond({ message: "Logged out successfully" }, 200);
   }
 
-  async resetPassword(email) {
-    this.store.addLog("AUTH", "POST", `/api/v1/auth/password-reset (${email})`, 200);
-    return this._respond({ message: `Password reset link sent to ${email}` }, 200);
+  async resetPassword(email, otp, newPassword) {
+    try {
+      const r = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp, newPassword })
+      });
+      const j = await r.json();
+      return this._respond(j.ok ? j : null, r.status, j.error || null);
+    } catch (err) {
+      return this._respond(null, 500, err.message);
+    }
   }
 
   // ── Profiles ──

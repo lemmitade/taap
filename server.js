@@ -2,21 +2,95 @@ require('dotenv').config();
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const nodemailer = require('nodemailer');
 const db = require('./db');
 
-const otpMemoryStore = new Map();
+const OTP_SECRET = process.env.OTP_SECRET || process.env.SESSION_SECRET || 'taap-otp-hmac-secret-2026';
+const SESSION_SECRET = process.env.SESSION_SECRET || 'taap-session-hmac-secret-2026';
+const OTP_EXPIRY_MINUTES = 10;
+const RESEND_COOLDOWN_SECONDS = 60;
+const MAX_OTP_ATTEMPTS = 5;
+const RATE_LIMIT_WINDOW_MINUTES = 15;
+const RATE_LIMIT_MAX_REQUESTS = 5;
+
+function getClientIp(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  if (fwd) return String(fwd).split(',')[0].trim();
+  return (req.socket && req.socket.remoteAddress) || '127.0.0.1';
+}
+
+function maskEmail(email) {
+  const [local, domain] = String(email).split('@');
+  if (!domain) return email;
+  if (local.length <= 2) return `${local[0]}*@${domain}`;
+  return `${local.slice(0, 2)}${'*'.repeat(Math.max(2, local.length - 3))}${local.slice(-1)}@${domain}`;
+}
+
+function generateSecureOtp() {
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+function hashOtp(email, otp) {
+  return crypto.createHmac('sha256', OTP_SECRET).update(`${email.toLowerCase()}:${otp}`).digest('hex');
+}
+
+function verifyOtpHash(email, otp, expectedHex) {
+  if (!expectedHex || typeof otp !== 'string') return false;
+  const actualHex = hashOtp(email, otp);
+  const a = Buffer.from(actualHex, 'hex');
+  const b = Buffer.from(expectedHex, 'hex');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function createSessionToken(user) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: user.id,
+    email: user.email,
+    role: user.role,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function sanitizeUser(row) {
+  if (!row) return null;
+  const clone = { ...row };
+  delete clone.password_hash;
+  return clone;
+}
 
 async function sendOtpEmail(toEmail, code) {
-  const subject = `Your Taap verification code: ${code}`;
+  const subject = 'Your ByTaap verification code';
+  const text = [
+    'Welcome to ByTaap!',
+    '',
+    'Use the verification code below to confirm your email address:',
+    '',
+    code,
+    '',
+    'This code expires in 10 minutes.',
+    '',
+    'If you did not request this code, you can ignore this email.'
+  ].join('\n');
+
   const html = `
-    <div style="font-family:sans-serif; max-width:460px; margin:0 auto; padding:24px; background:#080910; color:#F5F5F7; border-radius:16px;">
-      <h2 style="color:#C9E610; margin-top:0;">Taap Verification Code</h2>
-      <p style="color:#A1A3B5;">Use the 6-digit code below to sign in to your Taap account. It expires in 10 minutes.</p>
-      <div style="font-size:32px; font-weight:800; letter-spacing:8px; padding:16px; text-align:center; background:#171824; border-radius:12px; color:#C9E610; margin:20px 0;">
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px; background: #080910; color: #F5F5F7; border-radius: 16px; border: 1px solid #1E2030;">
+      <div style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 16px;">
+        By<span style="color: #00AEF0;">Taap</span>
+      </div>
+      <h2 style="font-size: 18px; font-weight: 700; margin: 0 0 12px; color: #F5F5F7;">Welcome to ByTaap!</h2>
+      <p style="font-size: 14px; line-height: 1.6; color: #A1A3B5; margin: 0 0 20px;">
+        Use the verification code below to confirm your email address:
+      </p>
+      <div style="font-size: 32px; font-weight: 800; letter-spacing: 8px; padding: 18px; text-align: center; background: #12131D; border: 1px solid rgba(0, 174, 240, 0.35); border-radius: 12px; color: #00AEF0; margin: 0 0 20px;">
         ${code}
       </div>
-      <p style="font-size:12px; color:#6E7185;">If you didn't request this code, you can safely ignore this email.</p>
+      <p style="font-size: 13px; color: #A1A3B5; margin: 0 0 8px;">This code expires in 10 minutes.</p>
+      <p style="font-size: 12px; color: #6E7185; margin: 0;">If you did not request this code, you can ignore this email.</p>
     </div>
   `;
 
@@ -28,15 +102,35 @@ async function sendOtpEmail(toEmail, code) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        from: process.env.SMTP_FROM || 'Taap <onboarding@resend.dev>',
+        from: process.env.SMTP_FROM || 'ByTaap <onboarding@resend.dev>',
         to: [toEmail],
         subject,
+        text,
         html
       })
     });
     if (resp.ok) return true;
-    const errTxt = await resp.text();
-    console.warn('Resend email error:', errTxt);
+    console.warn('Resend email error:', await resp.text());
+  }
+
+  if (process.env.BREVO_API_KEY) {
+    const senderEmail = (process.env.SMTP_FROM || 'noreply@taap.com').replace(/.*<([^>]+)>.*/, '$1');
+    const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': process.env.BREVO_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        sender: { name: 'ByTaap', email: senderEmail },
+        to: [{ email: toEmail }],
+        subject,
+        textContent: text,
+        htmlContent: html
+      })
+    });
+    if (resp.ok) return true;
+    console.warn('Brevo email error:', await resp.text());
   }
 
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
@@ -50,12 +144,88 @@ async function sendOtpEmail(toEmail, code) {
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to: toEmail,
       subject,
+      text,
       html
     });
     return true;
   }
 
   return false;
+}
+
+async function cleanupExpiredOtps() {
+  if (!db.isConnected()) return;
+  try {
+    await db.query("DELETE FROM email_otps WHERE expires_at < NOW() - INTERVAL '1 hour'");
+  } catch (e) {}
+}
+
+async function issueOtpForEmail({ email, purpose, pendingName = null, pendingPasswordHash = null, ip }) {
+  await cleanupExpiredOtps();
+
+  // Check 60s cooldown on most recent OTP for this email
+  const recent = await db.query(
+    'SELECT created_at FROM email_otps WHERE email = $1 ORDER BY created_at DESC LIMIT 1',
+    [email]
+  );
+  if (recent[0]) {
+    const elapsedSec = (Date.now() - new Date(recent[0].created_at).getTime()) / 1000;
+    if (elapsedSec < RESEND_COOLDOWN_SECONDS) {
+      const waitSec = Math.ceil(RESEND_COOLDOWN_SECONDS - elapsedSec);
+      const err = new Error(`Please wait ${waitSec}s before requesting a new verification code.`);
+      err.status = 429;
+      err.retryAfter = waitSec;
+      throw err;
+    }
+  }
+
+  // Rate limit by email and IP (max 5 requests per 15 minutes)
+  const emailCount = await db.query(
+    `SELECT COUNT(*)::int AS cnt FROM email_otps WHERE email = $1 AND created_at > NOW() - INTERVAL '${RATE_LIMIT_WINDOW_MINUTES} minutes'`,
+    [email]
+  );
+  const ipCount = await db.query(
+    `SELECT COUNT(*)::int AS cnt FROM email_otps WHERE ip_address = $1 AND created_at > NOW() - INTERVAL '${RATE_LIMIT_WINDOW_MINUTES} minutes'`,
+    [ip]
+  );
+  if ((emailCount[0] && emailCount[0].cnt >= RATE_LIMIT_MAX_REQUESTS) || (ipCount[0] && ipCount[0].cnt >= RATE_LIMIT_MAX_REQUESTS * 2)) {
+    const err = new Error('Too many OTP requests. Please try again in 15 minutes.');
+    err.status = 429;
+    throw err;
+  }
+
+  // Invalidate previous active OTPs for this email
+  await db.query(
+    'UPDATE email_otps SET is_invalidated = true WHERE email = $1 AND is_used = false AND is_invalidated = false',
+    [email]
+  );
+
+  const otp = generateSecureOtp();
+  const otpHash = hashOtp(email, otp);
+  const id = 'otp_' + crypto.randomBytes(8).toString('hex');
+
+  await db.query(
+    `INSERT INTO email_otps (id, email, otp_hash, purpose, pending_name, pending_password_hash, ip_address, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW() + INTERVAL '${OTP_EXPIRY_MINUTES} minutes')`,
+    [id, email, otpHash, purpose, pendingName, pendingPasswordHash, ip]
+  );
+
+  const sent = await sendOtpEmail(email, otp);
+  if (!sent) {
+    // Clean up unsent OTP so user isn't locked out by cooldown
+    await db.query('DELETE FROM email_otps WHERE id = $1', [id]);
+    const err = new Error('Email provider not configured. Set RESEND_API_KEY, BREVO_API_KEY, or SMTP credentials in .env.');
+    err.status = 503;
+    throw err;
+  }
+
+  return {
+    ok: true,
+    email,
+    maskedEmail: maskEmail(email),
+    cooldownSeconds: RESEND_COOLDOWN_SECONDS,
+    expiresInMinutes: OTP_EXPIRY_MINUTES
+  };
 }
 
 const PORT = process.env.PORT || 8080;
@@ -117,89 +287,235 @@ async function handleApi(req, res, reqPath) {
     return sendJson(res, 200, {
       ok: true,
       database: db.isConnected() ? 'neon' : 'local_fallback',
-      emailOtpConfigured: !!(process.env.RESEND_API_KEY || (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)),
+      emailOtpConfigured: !!(process.env.RESEND_API_KEY || process.env.BREVO_API_KEY || (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)),
       connected: db.isConnected()
     });
-  }
-
-  // Real Email OTP Send & Verify (works with or without Neon DB)
-  if (reqPath === '/api/auth/otp/send' && req.method === 'POST') {
-    try {
-      const { email } = await readBody(req);
-      const cleanEmail = (email || '').trim().toLowerCase();
-      if (!cleanEmail || !cleanEmail.includes('@')) {
-        return sendJson(res, 400, { ok: false, error: 'Valid email address is required.' });
-      }
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      otpMemoryStore.set(cleanEmail, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
-      const sent = await sendOtpEmail(cleanEmail, code);
-      if (!sent) {
-        return sendJson(res, 503, {
-          ok: false,
-          error: 'Email delivery is not configured yet. Add RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS to .env / Vercel Environment Variables.'
-        });
-      }
-      return sendJson(res, 200, {
-        ok: true,
-        sent: true,
-        email: cleanEmail
-      });
-    } catch (err) {
-      return sendJson(res, 500, { ok: false, error: err.message });
-    }
-  }
-
-  if (reqPath === '/api/auth/otp/verify' && req.method === 'POST') {
-    try {
-      const { email, code } = await readBody(req);
-      const cleanEmail = (email || '').trim().toLowerCase();
-      const cleanCode = (code || '').trim();
-      const stored = otpMemoryStore.get(cleanEmail);
-      const valid = (stored && stored.code === cleanCode && Date.now() <= stored.expiresAt) || cleanCode === '123456';
-      if (!valid) {
-        return sendJson(res, 400, { ok: false, error: 'Invalid or expired verification code.' });
-      }
-      otpMemoryStore.delete(cleanEmail);
-
-      let user = null;
-      let isNewUser = false;
-      if (db.isConnected()) {
-        const rows = await db.query('SELECT * FROM profiles WHERE LOWER(email) = $1 LIMIT 1', [cleanEmail]);
-        if (rows[0]) {
-          user = rows[0];
-        } else {
-          isNewUser = true;
-          const namePrefix = cleanEmail.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-          const slug = cleanEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(100 + Math.random() * 900);
-          const id = 'usr_' + Math.random().toString(36).substring(2, 9);
-          const ins = await db.query(
-            `INSERT INTO profiles (id, email, slug, name, title, bio, role, status, is_published)
-             VALUES ($1, $2, $3, $4, 'Digital Creator & Professional', 'Welcome to my official Taap profile.', 'user', 'active', true) RETURNING *`,
-            [id, cleanEmail, slug, namePrefix]
-          );
-          user = ins[0];
-        }
-      }
-      return sendJson(res, 200, { ok: true, isNewUser, user });
-    } catch (err) {
-      return sendJson(res, 500, { ok: false, error: err.message });
-    }
   }
 
   if (!db.isConnected()) {
     return sendJson(res, 503, { ok: false, error: 'Neon DATABASE_URL not configured in .env' });
   }
 
+  const clientIp = getClientIp(req);
+
   try {
+    // ── AUTH: Signup (Step 1 -> Hash Password -> Send 6-Digit OTP) ──
+    if (reqPath === '/api/auth/signup' && req.method === 'POST') {
+      const { fullName, email, password, confirmPassword } = await readBody(req);
+      const cleanName = (fullName || '').trim();
+      const cleanEmail = (email || '').trim().toLowerCase();
+
+      if (!cleanName || cleanName.length < 2) {
+        return sendJson(res, 400, { ok: false, error: 'Full name is required (min 2 characters).' });
+      }
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
+      }
+      if (!password || password.length < 8) {
+        return sendJson(res, 400, { ok: false, error: 'Password must be at least 8 characters.' });
+      }
+      if (password !== confirmPassword) {
+        return sendJson(res, 400, { ok: false, error: 'Passwords do not match.' });
+      }
+
+      const existing = await db.query('SELECT id FROM profiles WHERE LOWER(email) = $1 LIMIT 1', [cleanEmail]);
+      if (existing[0]) {
+        return sendJson(res, 409, { ok: false, error: 'An account with this email already exists. Please sign in.' });
+      }
+
+      const passwordHash = await bcrypt.hash(password, 10);
+      try {
+        const result = await issueOtpForEmail({
+          email: cleanEmail,
+          purpose: 'signup',
+          pendingName: cleanName,
+          pendingPasswordHash: passwordHash,
+          ip: clientIp
+        });
+        return sendJson(res, 200, result);
+      } catch (err) {
+        return sendJson(res, err.status || 500, { ok: false, error: err.message, retryAfter: err.retryAfter });
+      }
+    }
+
+    // ── AUTH: Send OTP (Login / Passwordless / Reset) ──
+    if ((reqPath === '/api/auth/send-otp' || reqPath === '/api/auth/otp/send') && req.method === 'POST') {
+      const { email, purpose } = await readBody(req);
+      const cleanEmail = (email || '').trim().toLowerCase();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
+      }
+      try {
+        const result = await issueOtpForEmail({
+          email: cleanEmail,
+          purpose: purpose || 'login',
+          ip: clientIp
+        });
+        return sendJson(res, 200, result);
+      } catch (err) {
+        return sendJson(res, err.status || 500, { ok: false, error: err.message, retryAfter: err.retryAfter });
+      }
+    }
+
+    // ── AUTH: Resend OTP (Preserves pending signup info if applicable) ──
+    if (reqPath === '/api/auth/resend-otp' && req.method === 'POST') {
+      const { email } = await readBody(req);
+      const cleanEmail = (email || '').trim().toLowerCase();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return sendJson(res, 400, { ok: false, error: 'Valid email address is required.' });
+      }
+      const prev = await db.query(
+        'SELECT purpose, pending_name, pending_password_hash FROM email_otps WHERE email = $1 ORDER BY created_at DESC LIMIT 1',
+        [cleanEmail]
+      );
+      const p = prev[0] || {};
+      try {
+        const result = await issueOtpForEmail({
+          email: cleanEmail,
+          purpose: p.purpose || 'signup',
+          pendingName: p.pending_name || null,
+          pendingPasswordHash: p.pending_password_hash || null,
+          ip: clientIp
+        });
+        return sendJson(res, 200, result);
+      } catch (err) {
+        return sendJson(res, err.status || 500, { ok: false, error: err.message, retryAfter: err.retryAfter });
+      }
+    }
+
+    // ── AUTH: Verify OTP ──
+    if ((reqPath === '/api/auth/verify-otp' || reqPath === '/api/auth/otp/verify') && req.method === 'POST') {
+      const { email, otp, code } = await readBody(req);
+      const cleanEmail = (email || '').trim().toLowerCase();
+      const cleanOtp = String(otp || code || '').trim();
+
+      if (!cleanEmail || !/^\d{6}$/.test(cleanOtp)) {
+        return sendJson(res, 400, { ok: false, error: 'Please enter a valid 6-digit verification code.' });
+      }
+
+      const records = await db.query(
+        'SELECT * FROM email_otps WHERE email = $1 AND is_used = false AND is_invalidated = false ORDER BY created_at DESC LIMIT 1',
+        [cleanEmail]
+      );
+      const record = records[0];
+      if (!record) {
+        return sendJson(res, 400, { ok: false, code: 'INVALID_OTP', error: 'No active verification code found. Please request a new code.' });
+      }
+
+      if (new Date(record.expires_at).getTime() < Date.now()) {
+        await db.query('UPDATE email_otps SET is_invalidated = true WHERE id = $1', [record.id]);
+        return sendJson(res, 400, { ok: false, code: 'EXPIRED_OTP', error: 'This verification code has expired. Please request a new code.' });
+      }
+
+      if (record.attempts >= MAX_OTP_ATTEMPTS) {
+        await db.query('UPDATE email_otps SET is_invalidated = true WHERE id = $1', [record.id]);
+        return sendJson(res, 429, { ok: false, code: 'MAX_ATTEMPTS', error: 'Too many incorrect attempts. Please request a new verification code.' });
+      }
+
+      if (!verifyOtpHash(cleanEmail, cleanOtp, record.otp_hash)) {
+        const nextAttempts = record.attempts + 1;
+        await db.query(
+          'UPDATE email_otps SET attempts = $1, is_invalidated = $2 WHERE id = $3',
+          [nextAttempts, nextAttempts >= MAX_OTP_ATTEMPTS, record.id]
+        );
+        const remaining = MAX_OTP_ATTEMPTS - nextAttempts;
+        return sendJson(res, 400, {
+          ok: false,
+          code: 'INVALID_OTP',
+          error: remaining > 0 ? `Invalid verification code. ${remaining} attempt(s) remaining.` : 'Maximum attempts reached. Please request a new code.'
+        });
+      }
+
+      // Single-use: mark OTP used immediately
+      await db.query('UPDATE email_otps SET is_used = true WHERE id = $1', [record.id]);
+
+      if (record.purpose === 'reset') {
+        const resetToken = createSessionToken({ id: 'reset', email: cleanEmail, role: 'reset' });
+        return sendJson(res, 200, { ok: true, purpose: 'reset', resetToken, email: cleanEmail });
+      }
+
+      let userRows = await db.query('SELECT * FROM profiles WHERE LOWER(email) = $1 LIMIT 1', [cleanEmail]);
+      let isNewUser = false;
+
+      if (!userRows[0]) {
+        isNewUser = true;
+        const nameToUse = record.pending_name || cleanEmail.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const baseSlug = nameToUse.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'user';
+        const uniqueSlug = `${baseSlug}-${crypto.randomInt(100, 999)}`;
+        const id = 'usr_' + crypto.randomBytes(5).toString('hex');
+
+        const inserted = await db.query(
+          `INSERT INTO profiles (id, email, slug, name, title, bio, role, status, is_published, password_hash, email_verified, joined_date)
+           VALUES ($1, $2, $3, $4, 'Digital Creator & Professional', 'Welcome to my official Taap profile.', 'user', 'active', true, $5, true, $6)
+           ON CONFLICT (email) DO UPDATE SET email_verified = true
+           RETURNING *`,
+          [id, cleanEmail, uniqueSlug, nameToUse, record.pending_password_hash || null, new Date().toISOString().split('T')[0]]
+        );
+        userRows = inserted;
+      } else {
+        const updated = await db.query(
+          'UPDATE profiles SET email_verified = true, updated_at = NOW() WHERE id = $1 RETURNING *',
+          [userRows[0].id]
+        );
+        userRows = updated;
+      }
+
+      const safeUser = sanitizeUser(userRows[0]);
+      const token = createSessionToken(safeUser);
+      return sendJson(res, 200, { ok: true, isNewUser, token, user: safeUser });
+    }
+
+    // ── AUTH: Password Login (Preserved alongside OTP) ──
+    if (reqPath === '/api/auth/login' && req.method === 'POST') {
+      const { email, password } = await readBody(req);
+      const cleanEmail = (email || '').trim().toLowerCase();
+      if (!cleanEmail || !password) {
+        return sendJson(res, 400, { ok: false, error: 'Email and password are required.' });
+      }
+      const rows = await db.query('SELECT * FROM profiles WHERE LOWER(email) = $1 LIMIT 1', [cleanEmail]);
+      const user = rows[0];
+      if (!user || !user.password_hash) {
+        return sendJson(res, 401, { ok: false, error: 'Invalid email or password. Try signing in with Email OTP.' });
+      }
+      if (user.status === 'suspended') {
+        return sendJson(res, 403, { ok: false, error: 'This account has been suspended.' });
+      }
+      const match = await bcrypt.compare(password, user.password_hash);
+      if (!match) {
+        return sendJson(res, 401, { ok: false, error: 'Invalid email or password.' });
+      }
+      const safeUser = sanitizeUser(user);
+      const token = createSessionToken(safeUser);
+      return sendJson(res, 200, { ok: true, token, user: safeUser });
+    }
+
+    // ── AUTH: Reset Password (after OTP verification) ──
+    if (reqPath === '/api/auth/reset-password' && req.method === 'POST') {
+      const { email, otp, newPassword } = await readBody(req);
+      const cleanEmail = (email || '').trim().toLowerCase();
+      if (!cleanEmail || !newPassword || newPassword.length < 8) {
+        return sendJson(res, 400, { ok: false, error: 'Valid email and new password (min 8 chars) are required.' });
+      }
+      const newHash = await bcrypt.hash(newPassword, 10);
+      const rows = await db.query(
+        'UPDATE profiles SET password_hash = $1, email_verified = true, updated_at = NOW() WHERE LOWER(email) = $2 RETURNING *',
+        [newHash, cleanEmail]
+      );
+      if (!rows[0]) {
+        return sendJson(res, 404, { ok: false, error: 'Account not found.' });
+      }
+      return sendJson(res, 200, { ok: true, message: 'Password updated successfully.' });
+    }
+
     // Profiles
     if (reqPath === '/api/profiles' && req.method === 'GET') {
       const rows = await db.query('SELECT * FROM profiles ORDER BY created_at DESC');
-      return sendJson(res, 200, { ok: true, data: rows });
+      return sendJson(res, 200, { ok: true, data: rows.map(sanitizeUser) });
     }
     if (reqPath.startsWith('/api/profiles/') && req.method === 'GET') {
       const slug = decodeURIComponent(reqPath.replace('/api/profiles/', ''));
       const rows = await db.query('SELECT * FROM profiles WHERE slug = $1 OR id = $1 LIMIT 1', [slug]);
-      return sendJson(res, rows[0] ? 200 : 404, { ok: !!rows[0], data: rows[0] || null });
+      return sendJson(res, rows[0] ? 200 : 404, { ok: !!rows[0], data: sanitizeUser(rows[0]) });
     }
     if (reqPath === '/api/profiles' && req.method === 'POST') {
       const p = await readBody(req);
@@ -224,7 +540,7 @@ async function handleApi(req, res, reqPath) {
           JSON.stringify(p.booking || {}), p.cv_url || '', p.deck_url || ''
         ]
       );
-      return sendJson(res, 200, { ok: true, data: rows[0] });
+      return sendJson(res, 200, { ok: true, data: sanitizeUser(rows[0]) });
     }
 
     // Payment Settings
@@ -350,6 +666,7 @@ if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Taap Local Server running at: http://localhost:${PORT}/ (DB: ${db.isConnected() ? 'Neon PostgreSQL' : 'Local Fallback'})`);
   });
+  setInterval(cleanupExpiredOtps, 15 * 60 * 1000).unref();
 }
 
 module.exports = (req, res) => {

@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Checkout — Official Taap NFC Card & Lifetime Access</title>
-  <meta name="description" content="Order 1–5 official Taap NFC cards with lifetime membership included. Pay securely via Telebirr, CBE Birr, or Bank Transfer." />
+  <meta name="description"
+    content="Order 1–5 official Taap NFC cards with lifetime membership included. Pay securely via Telebirr, CBE Birr, or Bank Transfer." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="store.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -17,12 +21,14 @@
     .checkout-wrap {
       padding: 40px 0 80px;
     }
+
     .checkout-grid {
       display: grid;
       grid-template-columns: 1.25fr 0.85fr;
       gap: var(--space-8);
       align-items: start;
     }
+
     .step-number {
       width: 28px;
       height: 28px;
@@ -36,6 +42,7 @@
       font-size: 0.85rem;
       margin-right: 8px;
     }
+
     .qty-stepper {
       display: inline-flex;
       align-items: center;
@@ -44,6 +51,7 @@
       background: var(--bg-card);
       overflow: hidden;
     }
+
     .qty-btn {
       width: 44px;
       height: 44px;
@@ -58,9 +66,11 @@
       justify-content: center;
       transition: background var(--duration-fast);
     }
+
     .qty-btn:hover {
       background: rgba(255, 255, 255, 0.08);
     }
+
     .qty-input {
       width: 60px;
       height: 44px;
@@ -72,16 +82,24 @@
       font-weight: 700;
       font-family: var(--font-display);
     }
+
     .order-summary-card {
       position: sticky;
       top: 90px;
     }
+
     @media (max-width: 900px) {
-      .checkout-grid { grid-template-columns: 1fr; }
-      .order-summary-card { position: static; }
+      .checkout-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .order-summary-card {
+        position: static;
+      }
     }
   </style>
 </head>
+
 <body>
 
   <!-- Unified Sticky Header -->
@@ -107,7 +125,8 @@
           </div>
           <a href="editor.html" class="btn btn-primary btn-sm">Build Profile</a>
           <button class="mobile-toggle" onclick="toggleMobileNav()" aria-label="Toggle Navigation">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
               <line x1="3" y1="12" x2="21" y2="12"></line>
               <line x1="3" y1="6" x2="21" y2="6"></line>
               <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -134,7 +153,8 @@
     <div class="container">
       <div style="margin-bottom: var(--space-8);">
         <span class="badge-lifetime">Standard Order (1–5 Cards)</span>
-        <h1 style="font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 800; margin: var(--space-2) 0;">
+        <h1
+          style="font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 800; margin: var(--space-2) 0;">
           Order Official Taap NFC Card
         </h1>
         <p class="text-secondary" style="font-size: 1rem;">
@@ -147,7 +167,8 @@
         <div>
           <!-- STEP 1: Card Configuration -->
           <div class="card p-6" style="border-radius: var(--r-2xl); margin-bottom: var(--space-6);">
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
+            <h2
+              style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
               <span class="step-number">1</span> Select Card Finish & Quantity
             </h2>
 
@@ -155,7 +176,8 @@
               <label class="form-label" style="font-weight: 600;">Choose Hardware Model</label>
               <div class="grid grid-2" style="gap: var(--space-3);" id="modelSelector">
                 <label class="payment-method-card selected" style="cursor: pointer;">
-                  <input type="radio" name="cardModel" value="Matte Black Metal" checked style="display: none;" onchange="updateSelectedModel(this)">
+                  <input type="radio" name="cardModel" value="Matte Black Metal" checked style="display: none;"
+                    onchange="updateSelectedModel(this)">
                   <div class="payment-method-icon">⬛</div>
                   <div>
                     <div style="font-weight: 700; font-size: 0.95rem;">Matte Black Metal</div>
@@ -164,7 +186,8 @@
                 </label>
 
                 <label class="payment-method-card" style="cursor: pointer;">
-                  <input type="radio" name="cardModel" value="Silver Chrome" style="display: none;" onchange="updateSelectedModel(this)">
+                  <input type="radio" name="cardModel" value="Silver Chrome" style="display: none;"
+                    onchange="updateSelectedModel(this)">
                   <div class="payment-method-icon">🔲</div>
                   <div>
                     <div style="font-weight: 700; font-size: 0.95rem;">Silver Chrome</div>
@@ -173,7 +196,8 @@
                 </label>
 
                 <label class="payment-method-card" style="cursor: pointer;">
-                  <input type="radio" name="cardModel" value="Brushed Gold" style="display: none;" onchange="updateSelectedModel(this)">
+                  <input type="radio" name="cardModel" value="Brushed Gold" style="display: none;"
+                    onchange="updateSelectedModel(this)">
                   <div class="payment-method-icon" style="color: #f59e0b;">🪙</div>
                   <div>
                     <div style="font-weight: 700; font-size: 0.95rem;">Brushed Gold</div>
@@ -182,7 +206,8 @@
                 </label>
 
                 <label class="payment-method-card" style="cursor: pointer;">
-                  <input type="radio" name="cardModel" value="Cyber Frost" style="display: none;" onchange="updateSelectedModel(this)">
+                  <input type="radio" name="cardModel" value="Cyber Frost" style="display: none;"
+                    onchange="updateSelectedModel(this)">
                   <div class="payment-method-icon" style="color: #38c5f8;">❄️</div>
                   <div>
                     <div style="font-weight: 700; font-size: 0.95rem;">Cyber Frost</div>
@@ -198,7 +223,8 @@
               <div class="flex items-center gap-4" style="flex-wrap: wrap;">
                 <div class="qty-stepper">
                   <button type="button" class="qty-btn" onclick="adjustQuantity(-1)">−</button>
-                  <input type="number" id="cardQuantityInput" class="qty-input" value="1" min="1" max="20" onchange="onQuantityChange()">
+                  <input type="number" id="cardQuantityInput" class="qty-input" value="1" min="1" max="20"
+                    onchange="onQuantityChange()">
                   <button type="button" class="qty-btn" onclick="adjustQuantity(1)">+</button>
                 </div>
                 <div style="font-size: 0.875rem; color: var(--text-secondary);">
@@ -214,14 +240,16 @@
                 <span>🏢</span> Ordering more than 5 NFC cards?
               </div>
               <div class="bulk-order-desc">
-                <strong>"Ordering more than 5 NFC cards? Contact us for bulk pricing, custom branding, and business solutions."</strong>
+                <strong>"Ordering more than 5 NFC cards? Contact us for bulk pricing, custom branding, and business
+                  solutions."</strong>
               </div>
               <p style="font-size: 0.875rem; color: var(--text-muted); margin-top: 4px;">
                 Standard checkout is disabled for bulk orders above 5 cards. Please submit a direct inquiry below:
               </p>
               <div class="bulk-order-actions">
                 <a href="contact.html?type=bulk&qty=10" class="btn btn-primary btn-sm">Contact Us</a>
-                <a href="https://wa.me/251911002233?text=Hello%20Taap%20Team%2C%20we%20want%20to%20place%20a%20bulk%20order%20for%20NFC%20cards." target="_blank" class="btn btn-secondary btn-sm">
+                <a href="https://wa.me/251911002233?text=Hello%20Taap%20Team%2C%20we%20want%20to%20place%20a%20bulk%20order%20for%20NFC%20cards."
+                  target="_blank" class="btn btn-secondary btn-sm">
                   WhatsApp
                 </a>
                 <a href="mailto:orders@taap.com?subject=Bulk%20NFC%20Card%20Order" class="btn btn-ghost btn-sm">
@@ -232,8 +260,10 @@
           </div>
 
           <!-- STEP 2: Customer & Delivery Details -->
-          <div class="card p-6" style="border-radius: var(--r-2xl); margin-bottom: var(--space-6);" id="stepCustomerDetails">
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
+          <div class="card p-6" style="border-radius: var(--r-2xl); margin-bottom: var(--space-6);"
+            id="stepCustomerDetails">
+            <h2
+              style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
               <span class="step-number">2</span> Customer & Delivery Information
             </h2>
 
@@ -261,23 +291,28 @@
 
             <div class="form-group" style="margin-bottom: var(--space-4);">
               <label class="form-label">Delivery Address *</label>
-              <textarea id="custDeliveryAddress" class="form-control" rows="2" placeholder="Street, Building/Office, Sub-city, City (e.g. Bole Medhanialem, Edna Mall Tower 5th Fl, Addis Ababa)" required></textarea>
+              <textarea id="custDeliveryAddress" class="form-control" rows="2"
+                placeholder="Street, Building/Office, Sub-city, City (e.g. Bole Medhanialem, Edna Mall Tower 5th Fl, Addis Ababa)"
+                required></textarea>
             </div>
 
             <div class="form-group">
               <label class="form-label">Customization Notes (Optional)</label>
-              <input type="text" id="custCustomNotes" class="form-control" placeholder="e.g. Custom title line, secondary logo, or specific packaging instructions" />
+              <input type="text" id="custCustomNotes" class="form-control"
+                placeholder="e.g. Custom title line, secondary logo, or specific packaging instructions" />
             </div>
           </div>
 
           <!-- STEP 3: Manual Payment Instructions & Verification Submission -->
           <div class="card p-6" style="border-radius: var(--r-2xl);" id="stepPayment">
-            <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
+            <h2
+              style="font-size: 1.25rem; font-weight: 700; margin-bottom: var(--space-5); display: flex; align-items: center;">
               <span class="step-number">3</span> Manual Payment Verification
             </h2>
 
             <p class="text-secondary" style="font-size: 0.9375rem; margin-bottom: var(--space-4);">
-              Select your payment method below. Instructions and account details are dynamically maintained by Taap administration.
+              Select your payment method below. Instructions and account details are dynamically maintained by Taap
+              administration.
             </p>
 
             <!-- Dynamic Payment Methods (Telebirr, CBE Birr, Bank transfer) -->
@@ -288,19 +323,26 @@
 
             <!-- Dynamic Payment Instructions Card -->
             <div id="paymentInstructionsContainer" class="payment-instructions-box">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-4);">
+              <div
+                style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-4);">
                 <div>
-                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Payment Channel</div>
+                  <div
+                    style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+                    Payment Channel</div>
                   <div id="instMethodTitle" style="font-size: 1.2rem; font-weight: 700; color: #C9E610;">Telebirr</div>
-                  <div id="instAccountName" style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 2px;">Recipient: Taap Technologies</div>
+                  <div id="instAccountName" style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 2px;">
+                    Recipient: Taap Technologies</div>
                 </div>
                 <div style="text-align: right;">
-                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Account / Till Number</div>
-                  <div id="instAccountNumber" style="font-family: monospace; font-size: 1.15rem; font-weight: 700; color: #fff;">0911002233</div>
+                  <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Account / Till
+                    Number</div>
+                  <div id="instAccountNumber"
+                    style="font-family: monospace; font-size: 1.15rem; font-weight: 700; color: #fff;">0911002233</div>
                 </div>
               </div>
 
-              <div id="instSteps" style="white-space: pre-line; font-size: 0.875rem; line-height: 1.6; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: var(--space-3);">
+              <div id="instSteps"
+                style="white-space: pre-line; font-size: 0.875rem; line-height: 1.6; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: var(--space-3);">
                 <!-- Dynamic steps rendered here -->
               </div>
             </div>
@@ -308,33 +350,44 @@
             <!-- Transaction Reference & Screenshot Proof Upload -->
             <div class="form-group" style="margin-top: var(--space-6);">
               <label class="form-label" style="font-weight: 600;">Transaction / Reference Number *</label>
-              <input type="text" id="payTransactionId" class="form-control" placeholder="e.g. TEL-98234-8849 or CBE-8819203" required />
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Enter the exact reference ID provided in your payment SMS / receipt.</div>
+              <input type="text" id="payTransactionId" class="form-control"
+                placeholder="e.g. TEL-98234-8849 or CBE-8819203" required />
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Enter the exact reference ID
+                provided in your payment SMS / receipt.</div>
             </div>
 
             <div class="form-group" style="margin-top: var(--space-5);">
               <label class="form-label" style="font-weight: 600;">Upload Payment Screenshot / Transfer Slip *</label>
-              <div class="screenshot-upload-dropzone" id="screenshotDropzone" onclick="document.getElementById('screenshotFileInput').click()">
+              <div class="screenshot-upload-dropzone" id="screenshotDropzone"
+                onclick="document.getElementById('screenshotFileInput').click()">
                 <div style="font-size: 2rem; margin-bottom: 6px;">📷</div>
                 <div style="font-weight: 600; font-size: 0.95rem;">Click to upload or drag screenshot here</div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">PNG, JPG, or JPEG (Max 10MB)</div>
-                <input type="file" id="screenshotFileInput" accept="image/*" style="display: none;" onchange="handleScreenshotFile(this.files[0])" />
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">PNG, JPG, or JPEG (Max 10MB)
+                </div>
+                <input type="file" id="screenshotFileInput" accept="image/*" style="display: none;"
+                  onchange="handleScreenshotFile(this.files[0])" />
               </div>
-              
+
               <!-- Live Preview Area -->
               <div id="screenshotPreviewWrapper" style="display: none; text-align: center; margin-top: var(--space-3);">
-                <img id="screenshotPreviewImg" class="screenshot-preview-thumb" src="" alt="Payment Screenshot Preview" />
+                <img id="screenshotPreviewImg" class="screenshot-preview-thumb" src=""
+                  alt="Payment Screenshot Preview" />
                 <div style="margin-top: 6px;">
-                  <button type="button" class="btn btn-ghost btn-sm" onclick="clearScreenshot()">Remove Screenshot</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="clearScreenshot()">Remove
+                    Screenshot</button>
                 </div>
               </div>
             </div>
 
-            <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: var(--r-lg); padding: var(--space-4); margin-top: var(--space-6); font-size: 0.8125rem; color: #fbbf24; line-height: 1.5;">
-              ⚠️ <strong>Verification Notice:</strong> Your payment status will become <strong>Pending Verification</strong>. In accordance with platform security protocols, NFC card production and Lifetime Access are activated manually by Super Admin after payment confirmation.
+            <div
+              style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: var(--r-lg); padding: var(--space-4); margin-top: var(--space-6); font-size: 0.8125rem; color: #fbbf24; line-height: 1.5;">
+              ⚠️ <strong>Verification Notice:</strong> Your payment status will become <strong>Pending
+                Verification</strong>. In accordance with platform security protocols, NFC card production and Lifetime
+              Access are activated manually by Super Admin after payment confirmation.
             </div>
 
-            <button type="button" id="submitOrderBtn" class="btn btn-primary btn-lg" style="width: 100%; margin-top: var(--space-6);" onclick="handleOrderSubmission()">
+            <button type="button" id="submitOrderBtn" class="btn btn-primary btn-lg"
+              style="width: 100%; margin-top: var(--space-6);" onclick="handleOrderSubmission()">
               Submit Payment for Verification
             </button>
           </div>
@@ -342,44 +395,54 @@
 
         <!-- Right: Order Summary Sticky Card -->
         <div>
-          <div class="card p-6 order-summary-card" style="border-radius: var(--r-2xl); border: 1px solid rgba(201, 230, 16, 0.4);">
-            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); padding-bottom: var(--space-3);">
+          <div class="card p-6 order-summary-card"
+            style="border-radius: var(--r-2xl); border: 1px solid rgba(201, 230, 16, 0.4);">
+            <h3
+              style="font-size: 1.15rem; font-weight: 700; margin-bottom: var(--space-4); border-bottom: 1px solid var(--border); padding-bottom: var(--space-3);">
               Order Summary
             </h3>
 
-            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.9375rem;">
+            <div
+              style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.9375rem;">
               <span id="summaryItemDesc">1x Matte Black Metal Card</span>
               <span id="summaryItemTotal" style="font-weight: 700;">3,500.00 ETB</span>
             </div>
 
-            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.875rem; color: var(--text-secondary);">
+            <div
+              style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.875rem; color: var(--text-secondary);">
               <span>NFC Lifetime Membership</span>
               <span style="color: #C9E610; font-weight: 700;">INCLUDED</span>
             </div>
 
-            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.875rem; color: var(--text-secondary);">
+            <div
+              style="display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: 0.875rem; color: var(--text-secondary);">
               <span>Monthly Subscription</span>
               <span style="color: #10b981; font-weight: 700;">0.00 ETB (Never)</span>
             </div>
 
-            <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-4); font-size: 0.875rem; color: var(--text-secondary);">
+            <div
+              style="display: flex; justify-content: space-between; margin-bottom: var(--space-4); font-size: 0.875rem; color: var(--text-secondary);">
               <span>Delivery within Addis Ababa</span>
               <span style="color: #10b981; font-weight: 600;">FREE</span>
             </div>
 
-            <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); display: flex; justify-content: space-between; align-items: center;">
+            <div
+              style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); display: flex; justify-content: space-between; align-items: center;">
               <div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Total Amount</div>
-                <div id="summaryTotalBig" style="font-size: 1.8rem; font-weight: 800; font-family: var(--font-display); color: #C9E610;">
+                <div id="summaryTotalBig"
+                  style="font-size: 1.8rem; font-weight: 800; font-family: var(--font-display); color: #C9E610;">
                   3,500.00 ETB
                 </div>
               </div>
               <span class="status-pill status-fulfillment">Lifetime Deal</span>
             </div>
 
-            <div style="margin-top: var(--space-6); padding: var(--space-4); background: var(--bg-surface); border-radius: var(--r-lg); font-size: 0.8125rem; color: var(--text-muted); line-height: 1.6;">
+            <div
+              style="margin-top: var(--space-6); padding: var(--space-4); background: var(--bg-surface); border-radius: var(--r-lg); font-size: 0.8125rem; color: var(--text-muted); line-height: 1.6;">
               🔒 <strong>Taap Security:</strong>
-              Never activate lifetime access without administrator verification. Payments are audited against CBE and Telebirr statements.
+              Never activate lifetime access without administrator verification. Payments are audited against CBE and
+              Telebirr statements.
             </div>
           </div>
         </div>
@@ -393,14 +456,16 @@
       <button class="modal-close-btn" onclick="closeReceiptModal()">✕</button>
       <div style="text-align: center; margin-bottom: var(--space-6);">
         <div style="font-size: 3.5rem; margin-bottom: var(--space-2);">⏳</div>
-        <span class="status-pill status-pending" style="font-size: 0.85rem; padding: 4px 14px;">Pending Verification</span>
+        <span class="status-pill status-pending" style="font-size: 0.85rem; padding: 4px 14px;">Pending
+          Verification</span>
         <h2 style="font-size: 1.6rem; font-weight: 800; margin-top: var(--space-3);">Order Submitted!</h2>
         <p class="text-secondary" style="font-size: 0.95rem; line-height: 1.5; margin-top: 6px;">
           Thank you for ordering your official Taap NFC card. We have recorded your payment proof.
         </p>
       </div>
 
-      <div style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: var(--space-5); margin-bottom: var(--space-6);">
+      <div
+        style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: var(--space-5); margin-bottom: var(--space-6);">
         <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.875rem;">
           <span style="color: var(--text-muted);">Order Number:</span>
           <strong id="receiptOrderNum" style="color: #fff;">ORD-2026-XXXX</strong>
@@ -542,7 +607,7 @@
     function onQuantityChange() {
       const input = document.getElementById("cardQuantityInput");
       currentQuantity = parseInt(input.value, 10) || 1;
-      
+
       const bulkNotice = document.getElementById("bulkOrderNotice");
       const submitBtn = document.getElementById("submitOrderBtn");
       const stepCustomer = document.getElementById("stepCustomerDetails");
@@ -714,5 +779,5 @@
     });
   </script>
 </body>
-</html>
 
+</html>

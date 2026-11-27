@@ -160,3 +160,27 @@ INSERT INTO profiles (id, email, slug, name, title, bio, role, verified, status,
 VALUES
   ('usr_admin', 'admin@taap.com', 'admin', 'Taap Super Admin', 'Master Platform Administrator', 'Official platform administrator for Taap NFC and digital identity systems.', 'admin', true, 'active', true, true, NOW(), 'TAAP-0001-ADMIN')
 ON CONFLICT (email) DO NOTHING;
+
+-- 9. AUTHENTICATION & EMAIL OTP VERIFICATION (Non-destructive additions)
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS email_otps (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  otp_hash TEXT NOT NULL,
+  purpose TEXT NOT NULL DEFAULT 'signup' CHECK (purpose IN ('signup', 'login', 'reset')),
+  pending_name TEXT,
+  pending_password_hash TEXT,
+  attempts INT NOT NULL DEFAULT 0,
+  is_used BOOLEAN NOT NULL DEFAULT false,
+  is_invalidated BOOLEAN NOT NULL DEFAULT false,
+  ip_address TEXT,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_otps_email_created ON email_otps (email, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_otps_expires_at ON email_otps (expires_at);
+CREATE INDEX IF NOT EXISTS idx_email_otps_ip_created ON email_otps (ip_address, created_at DESC);
+

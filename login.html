@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Passwordless Sign In — Taap</title>
-  <meta name="description" content="Passwordless OTP access to your Taap profile. No passwords required." />
+  <title>Sign In & Create Account — Taap</title>
+  <meta name="description" content="Create your Taap account or sign in securely with Email OTP verification." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="store.js"></script>
   <script src="supabase.js"></script>
@@ -19,272 +19,490 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: var(--space-8) var(--space-4);
-      background: radial-gradient(ellipse 70% 60% at 50% 20%, rgba(201, 230, 16, 0.12) 0%, var(--bg-primary) 70%);
+      padding: 32px 16px;
+      background: radial-gradient(ellipse 70% 55% at 50% 15%, rgba(0, 174, 240, 0.12) 0%, #080910 70%);
     }
     .auth-card {
       width: 100%;
-      max-width: 440px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--r-2xl);
-      padding: var(--space-8);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-      position: relative;
+      max-width: 450px;
+      background: #12131D;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 22px;
+      padding: 32px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
     }
-    .otp-code-input {
-      letter-spacing: 0.35em;
-      font-size: 1.75rem;
-      font-weight: 800;
-      text-align: center;
-      font-family: monospace;
-      color: #C9E610;
-      background: rgba(0,0,0,0.3);
-      border: 2px solid rgba(201, 230, 16, 0.4);
-      border-radius: var(--r-lg);
-      padding: 12px;
-      width: 100%;
-    }
-    .otp-code-input:focus {
-      outline: none;
-      border-color: #C9E610;
-      box-shadow: 0 0 20px rgba(201, 230, 16, 0.3);
-    }
-    .otp-banner {
-      background: rgba(201, 230, 16, 0.12);
-      border: 1px solid rgba(201, 230, 16, 0.35);
-      border-radius: var(--r-lg);
-      padding: 12px 16px;
-      margin-bottom: var(--space-5);
+    .auth-tabs {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      background: #080910;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 24px;
+      gap: 4px;
     }
-    .quick-roles {
-      margin-top: var(--space-6);
-      padding-top: var(--space-5);
-      border-top: 1px solid var(--border);
-      text-align: center;
-    }
-    .quick-role-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: var(--r-full);
-      font-size: 0.75rem;
+    .auth-tab-btn {
+      flex: 1;
+      padding: 9px 8px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #A1A3B5;
+      font-size: 0.82rem;
       font-weight: 600;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
       cursor: pointer;
-      margin: 4px;
-      transition: all var(--duration-fast);
+      transition: all 0.15s ease;
     }
-    .quick-role-btn:hover {
-      background: rgba(201, 230, 16, 0.14);
-      border-color: #C9E610;
-      color: #C9E610;
+    .auth-tab-btn.active {
+      background: #00AEF0;
+      color: #080910;
+      font-weight: 700;
+    }
+    .otp-boxes-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 20px 0;
+    }
+    .otp-digit-box {
+      width: 100%;
+      height: 54px;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      font-family: monospace;
+      color: #F5F5F7;
+      background: #080910;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .otp-digit-box:focus {
+      outline: none;
+      border-color: #00AEF0;
+      box-shadow: 0 0 0 3px rgba(0, 174, 240, 0.22);
+    }
+    .btn-otp-primary {
+      width: 100%;
+      background: #00AEF0;
+      color: #080910;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .btn-otp-primary:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+    .btn-otp-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .auth-alert {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .auth-alert.error { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.35); color: #fda4af; display: block; }
+    .auth-alert.expired { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; display: block; }
+    .auth-alert.success { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; display: block; }
+    @media (max-width: 440px) {
+      .auth-card { padding: 24px 18px; }
+      .otp-digit-box { height: 48px; font-size: 1.25rem; }
     }
   </style>
 </head>
 <body class="auth-page">
 
-  <!-- Logo Header -->
-  <div style="text-align: center; margin-bottom: var(--space-6);">
-    <a href="index.html" class="logo" style="justify-content: center; margin-bottom: var(--space-3);">
-      <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" style="height: 48px; max-width: 170px;" />
-      <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" style="height: 48px; max-width: 170px;" />
+  <div style="text-align:center; margin-bottom:24px;">
+    <a href="index.html" class="logo" style="justify-content:center; margin-bottom:8px;">
+      <img src="assets/logo-white.png" alt="taap" class="logo-img logo-img-dark" style="height:44px;" />
+      <img src="assets/logo-dark.png" alt="taap" class="logo-img logo-img-light" style="height:44px;" />
     </a>
-    <div style="font-size: 0.875rem; color: var(--text-muted);">The Modern NFC Work Profile & Lifetime Membership</div>
+    <div style="font-size:0.85rem; color:#A1A3B5;">Your professional identity, ready to share.</div>
   </div>
 
   <div class="auth-card">
-    <!-- STEP 1: ENTER EMAIL -->
-    <div id="stepEmailSection">
-      <div style="margin-bottom: var(--space-5); text-align: center;">
-        <h1 style="font-size: 1.5rem; font-weight: 800; font-family: var(--font-display);">Passwordless Sign In</h1>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;">
-          No passwords needed. Enter your email and we'll send a 6-digit verification code.
-        </p>
-      </div>
-
-      <form id="emailForm" onsubmit="handleSendOtp(event)">
-        <div class="form-group" style="margin-bottom: var(--space-5);">
-          <label class="form-label">Email Address</label>
-          <input type="email" id="inputEmail" class="form-control" placeholder="name@domain.com" required autofocus />
-        </div>
-
-        <button type="submit" id="btnSendOtp" class="btn btn-primary btn-lg" style="width: 100%;">
-          Send Verification Code →
-        </button>
-      </form>
+    <!-- Auth Tabs (Hidden while OTP Verification Screen is active) -->
+    <div class="auth-tabs" id="authTabsRow">
+      <button type="button" class="auth-tab-btn active" id="tabSignupBtn" onclick="switchAuthTab('signup')">Create Account</button>
+      <button type="button" class="auth-tab-btn" id="tabLoginBtn" onclick="switchAuthTab('login')">Sign In</button>
+      <button type="button" class="auth-tab-btn" id="tabResetBtn" onclick="switchAuthTab('reset')">Reset</button>
     </div>
 
-    <!-- STEP 2: ENTER OTP CODE -->
-    <div id="stepOtpSection" style="display: none;">
-      <div style="margin-bottom: var(--space-5); text-align: center;">
-        <h1 style="font-size: 1.5rem; font-weight: 800; font-family: var(--font-display);">Verify Your Code</h1>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px;">
-          Enter the 6-digit code sent to <strong id="displayTargetEmail" style="color:#C9E610;"></strong>
-        </p>
+    <div id="authAlertBox" class="auth-alert"></div>
+
+    <!-- 1. SIGNUP FORM -->
+    <form id="signupForm" onsubmit="handleSignupSubmit(event)">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Full Name *</label>
+        <input type="text" id="sigName" class="form-control" placeholder="Sofia Chen" required />
       </div>
-
-      <!-- Email Sent Notice Banner (Never displays OTP code on screen) -->
-      <div class="otp-banner" id="otpNoticeBanner">
-        <div style="font-size: 0.85rem; color:#C9E610;">
-          ✉️ A 6-digit verification code has been sent to your email inbox.
-        </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Email Address *</label>
+        <input type="email" id="sigEmail" class="form-control" placeholder="name@domain.com" required />
       </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Password * (min 8 characters)</label>
+        <input type="password" id="sigPassword" class="form-control" minlength="8" placeholder="Create a strong password" required />
+      </div>
+      <div class="form-group" style="margin-bottom:20px;">
+        <label class="form-label">Confirm Password *</label>
+        <input type="password" id="sigConfirm" class="form-control" minlength="8" placeholder="Re-enter your password" required />
+      </div>
+      <button type="submit" id="btnSignupSubmit" class="btn-otp-primary">Continue & Send Verification Code →</button>
+    </form>
 
-      <form id="otpForm" onsubmit="handleVerifyOtp(event)">
-        <div class="form-group" style="margin-bottom: var(--space-5);">
-          <label class="form-label" style="text-align: center; display: block;">6-Digit Verification Code</label>
-          <input type="text" id="inputOtp" class="otp-code-input" maxlength="6" placeholder="••••••" required />
+    <!-- 2. LOGIN FORM (Password or Email OTP) -->
+    <form id="loginForm" onsubmit="handleLoginSubmit(event)" style="display:none;">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Email Address *</label>
+        <input type="email" id="logEmail" class="form-control" placeholder="name@domain.com" required />
+      </div>
+      <div class="form-group" style="margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label class="form-label" style="margin:0;">Password</label>
+          <a href="#" onclick="switchAuthTab('reset'); return false;" style="font-size:0.78rem; color:#00AEF0; text-decoration:none;">Forgot password?</a>
+        </div>
+        <input type="password" id="logPassword" class="form-control" placeholder="Enter your password" required />
+      </div>
+      <button type="submit" id="btnLoginSubmit" class="btn-otp-primary" style="margin-bottom:12px;">Sign In with Password</button>
+      <button type="button" id="btnLoginWithOtp" class="btn btn-secondary" style="width:100%;" onclick="handlePasswordlessOtpLogin()">
+        ✉️ Or Sign In with Email OTP
+      </button>
+    </form>
+
+    <!-- 3. RESET PASSWORD FORM -->
+    <form id="resetForm" onsubmit="handleResetSendOtp(event)" style="display:none;">
+      <p style="font-size:0.86rem; color:#A1A3B5; margin-bottom:16px; line-height:1.5;">
+        Enter your account email address. We will send a 6-digit verification code to reset your password.
+      </p>
+      <div class="form-group" style="margin-bottom:18px;">
+        <label class="form-label">Email Address *</label>
+        <input type="email" id="resEmail" class="form-control" placeholder="name@domain.com" required />
+      </div>
+      <button type="submit" id="btnResetSendOtp" class="btn-otp-primary">Send Reset Code →</button>
+    </form>
+
+    <!-- 4. RESET NEW PASSWORD STEP (After OTP Verified) -->
+    <form id="resetNewPassForm" onsubmit="handleResetSavePassword(event)" style="display:none;">
+      <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:6px;">Set New Password</h2>
+      <p style="font-size:0.84rem; color:#A1A3B5; margin-bottom:16px;">Your email is verified. Enter your new password below.</p>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">New Password * (min 8 characters)</label>
+        <input type="password" id="resNewPass" class="form-control" minlength="8" required />
+      </div>
+      <div class="form-group" style="margin-bottom:18px;">
+        <label class="form-label">Confirm New Password *</label>
+        <input type="password" id="resNewPassConfirm" class="form-control" minlength="8" required />
+      </div>
+      <button type="submit" id="btnResetSavePass" class="btn-otp-primary">Update Password</button>
+    </form>
+
+    <!-- 5. OTP VERIFICATION SCREEN -->
+    <div id="otpVerifyScreen" style="display:none; text-align:center;">
+      <div style="width:48px; height:48px; border-radius:14px; background:rgba(0,174,240,0.12); border:1px solid rgba(0,174,240,0.35); color:#00AEF0; display:inline-flex; align-items:center; justify-content:center; font-size:1.35rem; margin-bottom:14px;">
+        ✉️
+      </div>
+      <h1 style="font-size:1.5rem; font-weight:800; font-family:var(--font-display); margin-bottom:6px;">Verify your email</h1>
+      <p style="font-size:0.88rem; color:#A1A3B5; line-height:1.5;">
+        We sent a 6-digit verification code to<br />
+        <strong id="otpMaskedEmail" style="color:#00AEF0;"></strong>
+      </p>
+
+      <form id="otpVerifyForm" onsubmit="handleVerifyOtpSubmit(event)">
+        <div class="otp-boxes-row" id="otpBoxesRow">
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="Digit 1" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="Digit 2" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="Digit 3" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="Digit 4" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="Digit 5" />
+          <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="Digit 6" />
         </div>
 
-        <button type="submit" id="btnVerifyOtp" class="btn btn-primary btn-lg" style="width: 100%; margin-bottom: var(--space-3);">
-          Verify & Sign In
-        </button>
-
-        <div class="flex justify-between" style="font-size: 0.8rem;">
-          <a href="#" onclick="resendCode(); return false;" style="color: var(--text-secondary);">Resend Code</a>
-          <a href="#" onclick="backToEmail(); return false;" style="color: #C9E610;">Change Email</a>
-        </div>
+        <button type="submit" id="btnVerifyOtpSubmit" class="btn-otp-primary">Verify email</button>
       </form>
-    </div>
 
-    <!-- Quick Role Switcher for Instant Testing -->
-    <div class="quick-roles">
-      <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px;">Instant 1-Click Access:</div>
-      <button type="button" class="quick-role-btn" onclick="instantLogin('admin@taap.com')">
-        👑 Super Admin
-      </button>
-      <button type="button" class="quick-role-btn" onclick="instantLogin('sofia@sofiac.com')">
-        ✨ Sofia Chen (Lifetime User)
-      </button>
-      <button type="button" class="quick-role-btn" onclick="instantLogin('dawit@bekeleconsult.com')">
-        👤 Dawit Bekele (Pending User)
-      </button>
-      <button type="button" class="quick-role-btn" onclick="instantLogin('alex.creator@taap.com')">
-        🚀 New User (Auto-Register)
-      </button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; font-size:0.82rem;">
+        <div>
+          <span id="resendCountdownWrap" style="color:#A1A3B5;">Resend code in <strong id="resendSeconds" style="color:#F5F5F7;">60</strong>s</span>
+          <button type="button" id="btnResendOtp" onclick="handleResendOtp()" style="display:none; background:none; border:none; color:#00AEF0; font-weight:700; cursor:pointer; padding:0;">Resend code</button>
+        </div>
+        <button type="button" onclick="handleChangeEmail()" style="background:none; border:none; color:#A1A3B5; cursor:pointer; text-decoration:underline; padding:0;">Change email</button>
+      </div>
     </div>
   </div>
 
-  <div style="margin-top: var(--space-6); text-align: center; font-size: 0.85rem; color: var(--text-muted);">
-    <a href="index.html" style="color: var(--text-secondary); text-decoration: none;">← Back to Homepage</a>
+  <div style="margin-top:24px; text-align:center; font-size:0.85rem;">
+    <a href="index.html" style="color:#A1A3B5; text-decoration:none;">← Back to Homepage</a>
   </div>
 
   <script>
-    let activeEmail = "";
-    let lastGeneratedCode = "";
+    let currentTab = "signup";
+    let pendingOtpEmail = "";
+    let pendingOtpPurpose = "signup";
+    let cooldownTimer = null;
 
-    async function handleSendOtp(e) {
-      if (e) e.preventDefault();
-      const email = document.getElementById("inputEmail").value.trim();
-      if (!email) return;
+    function showAlert(msg, type = "error") {
+      const box = document.getElementById("authAlertBox");
+      if (!msg) { box.className = "auth-alert"; box.textContent = ""; return; }
+      box.className = `auth-alert ${type}`;
+      box.textContent = msg;
+    }
 
-      const btn = document.getElementById("btnSendOtp");
-      btn.disabled = true;
-      btn.textContent = "Sending code...";
+    function switchAuthTab(tab) {
+      currentTab = tab;
+      showAlert("");
+      document.getElementById("authTabsRow").style.display = "flex";
+      document.getElementById("otpVerifyScreen").style.display = "none";
+      document.getElementById("resetNewPassForm").style.display = "none";
 
-      try {
-        const res = await window.bytaapAPI.sendOtp(email);
-        if (res.ok) {
-          activeEmail = email;
-          document.getElementById("displayTargetEmail").textContent = email;
-          document.getElementById("stepEmailSection").style.display = "none";
-          document.getElementById("stepOtpSection").style.display = "block";
-          
-          const otpInput = document.getElementById("inputOtp");
-          otpInput.value = "";
-          otpInput.focus();
+      document.getElementById("tabSignupBtn").classList.toggle("active", tab === "signup");
+      document.getElementById("tabLoginBtn").classList.toggle("active", tab === "login");
+      document.getElementById("tabResetBtn").classList.toggle("active", tab === "reset");
+
+      document.getElementById("signupForm").style.display = tab === "signup" ? "block" : "none";
+      document.getElementById("loginForm").style.display = tab === "login" ? "block" : "none";
+      document.getElementById("resetForm").style.display = tab === "reset" ? "block" : "none";
+    }
+
+    function openOtpScreen(email, maskedEmail, purpose, cooldownSec = 60) {
+      pendingOtpEmail = email;
+      pendingOtpPurpose = purpose;
+      showAlert("");
+      document.getElementById("authTabsRow").style.display = "none";
+      document.getElementById("signupForm").style.display = "none";
+      document.getElementById("loginForm").style.display = "none";
+      document.getElementById("resetForm").style.display = "none";
+      document.getElementById("otpVerifyScreen").style.display = "block";
+      document.getElementById("otpMaskedEmail").textContent = maskedEmail || email;
+
+      const boxes = document.querySelectorAll(".otp-digit-box");
+      boxes.forEach(b => { b.value = ""; });
+      boxes[0].focus();
+      startResendCooldown(cooldownSec);
+    }
+
+    function startResendCooldown(seconds = 60) {
+      clearInterval(cooldownTimer);
+      let rem = seconds;
+      const wrap = document.getElementById("resendCountdownWrap");
+      const secEl = document.getElementById("resendSeconds");
+      const btn = document.getElementById("btnResendOtp");
+      wrap.style.display = "inline";
+      btn.style.display = "none";
+      secEl.textContent = rem;
+
+      cooldownTimer = setInterval(() => {
+        rem--;
+        if (rem <= 0) {
+          clearInterval(cooldownTimer);
+          wrap.style.display = "none";
+          btn.style.display = "inline";
         } else {
-          alert(res.error || "Failed to send code.");
+          secEl.textContent = rem;
         }
-      } catch (err) {
-        alert(err.message || "An error occurred.");
+      }, 1000);
+    }
+
+    // 6-digit OTP Input UX (auto-advance, backspace, and full 6-digit paste)
+    function initOtpBoxes() {
+      const boxes = Array.from(document.querySelectorAll(".otp-digit-box"));
+      boxes.forEach((box, idx) => {
+        box.addEventListener("input", (e) => {
+          const val = e.target.value.replace(/\D/g, "");
+          e.target.value = val.slice(-1);
+          if (e.target.value && idx < boxes.length - 1) {
+            boxes[idx + 1].focus();
+          }
+        });
+        box.addEventListener("keydown", (e) => {
+          if (e.key === "Backspace" && !e.target.value && idx > 0) {
+            boxes[idx - 1].focus();
+          }
+        });
+        box.addEventListener("paste", (e) => {
+          e.preventDefault();
+          const pasted = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
+          if (!pasted) return;
+          pasted.split("").forEach((ch, i) => {
+            if (boxes[i]) boxes[i].value = ch;
+          });
+          const focusIdx = Math.min(pasted.length, boxes.length - 1);
+          boxes[focusIdx].focus();
+        });
+      });
+    }
+
+    function getEnteredOtp() {
+      return Array.from(document.querySelectorAll(".otp-digit-box")).map(b => b.value).join("");
+    }
+
+    async function handleSignupSubmit(e) {
+      e.preventDefault();
+      showAlert("");
+      const fullName = document.getElementById("sigName").value.trim();
+      const email = document.getElementById("sigEmail").value.trim();
+      const password = document.getElementById("sigPassword").value;
+      const confirmPassword = document.getElementById("sigConfirm").value;
+
+      if (password !== confirmPassword) {
+        showAlert("Passwords do not match.", "error");
+        return;
+      }
+      const btn = document.getElementById("btnSignupSubmit");
+      btn.disabled = true;
+      btn.textContent = "Sending verification code...";
+      try {
+        const res = await window.bytaapAPI.signup({ fullName, email, password, confirmPassword });
+        if (res.ok) {
+          openOtpScreen(res.data.email, res.data.maskedEmail, "signup", res.data.cooldownSeconds || 60);
+        } else {
+          showAlert(res.error || "Could not start signup.", "error");
+        }
       } finally {
         btn.disabled = false;
-        btn.textContent = "Send Verification Code →";
+        btn.textContent = "Continue & Send Verification Code →";
       }
     }
 
-    function autoFillOtp() {
-      document.getElementById("inputOtp").value = lastGeneratedCode;
-      document.getElementById("inputOtp").focus();
-    }
-
-    async function handleVerifyOtp(e) {
-      if (e) e.preventDefault();
-      const code = document.getElementById("inputOtp").value.trim();
-      if (!code) return;
-
-      const btn = document.getElementById("btnVerifyOtp");
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      showAlert("");
+      const email = document.getElementById("logEmail").value.trim();
+      const password = document.getElementById("logPassword").value;
+      const btn = document.getElementById("btnLoginSubmit");
       btn.disabled = true;
-      btn.textContent = "Verifying...";
-
+      btn.textContent = "Signing in...";
       try {
-        const res = await window.bytaapAPI.verifyOtp(activeEmail, code);
+        const res = await window.bytaapAPI.login(email, password);
         if (res.ok) {
-          const user = res.data.session.user;
-          btn.textContent = "✓ Verified! Loading...";
-          
+          showAlert("Signed in! Redirecting...", "success");
+          const u = res.data.user;
           setTimeout(() => {
-            if (user.role === "admin") {
-              window.location.href = "admin.html";
-            } else if (res.data.isNewUser) {
-              // New user goes straight to Profile Builder to set up services and rates!
-              window.location.href = "editor.html?new=1";
-            } else {
-              window.location.href = "editor.html";
-            }
+            window.location.href = (u && u.role === "admin") ? "admin.html" : "dashboard.html";
           }, 400);
         } else {
-          alert(res.error || "Invalid code.");
-          btn.disabled = false;
-          btn.textContent = "Verify & Sign In";
+          showAlert(res.error || "Invalid email or password.", "error");
         }
-      } catch (err) {
-        alert(err.message || "Verification failed.");
+      } finally {
         btn.disabled = false;
-        btn.textContent = "Verify & Sign In";
+        btn.textContent = "Sign In with Password";
       }
     }
 
-    function resendCode() {
-      handleSendOtp(null);
-    }
-
-    function backToEmail() {
-      document.getElementById("stepOtpSection").style.display = "none";
-      document.getElementById("stepEmailSection").style.display = "block";
-      document.getElementById("inputEmail").focus();
-    }
-
-    // Instant 1-Click Access for Reviewers
-    async function instantLogin(email) {
-      document.getElementById("inputEmail").value = email;
-      const res = await window.bytaapAPI.sendOtp(email);
-      if (res.ok) {
-        activeEmail = email;
-        lastGeneratedCode = res.data.code;
-        // Auto-verify immediately
-        const verifyRes = await window.bytaapAPI.verifyOtp(email, res.data.code);
-        if (verifyRes.ok) {
-          const user = verifyRes.data.session.user;
-          if (user.role === "admin") {
-            window.location.href = "admin.html";
-          } else if (verifyRes.data.isNewUser) {
-            window.location.href = "editor.html?new=1";
-          } else {
-            window.location.href = "editor.html";
-          }
+    async function handlePasswordlessOtpLogin() {
+      showAlert("");
+      const email = document.getElementById("logEmail").value.trim();
+      if (!email) { showAlert("Please enter your email address first.", "error"); return; }
+      const btn = document.getElementById("btnLoginWithOtp");
+      btn.disabled = true;
+      btn.textContent = "Sending code...";
+      try {
+        const res = await window.bytaapAPI.sendOtp(email, "login");
+        if (res.ok) {
+          openOtpScreen(res.data.email, res.data.maskedEmail, "login", res.data.cooldownSeconds || 60);
+        } else {
+          showAlert(res.error || "Failed to send OTP.", "error");
         }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✉️ Or Sign In with Email OTP";
       }
     }
+
+    async function handleResetSendOtp(e) {
+      e.preventDefault();
+      showAlert("");
+      const email = document.getElementById("resEmail").value.trim();
+      const btn = document.getElementById("btnResetSendOtp");
+      btn.disabled = true;
+      btn.textContent = "Sending reset code...";
+      try {
+        const res = await window.bytaapAPI.sendOtp(email, "reset");
+        if (res.ok) {
+          openOtpScreen(res.data.email, res.data.maskedEmail, "reset", res.data.cooldownSeconds || 60);
+        } else {
+          showAlert(res.error || "Could not send reset code.", "error");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send Reset Code →";
+      }
+    }
+
+    async function handleVerifyOtpSubmit(e) {
+      e.preventDefault();
+      showAlert("");
+      const otp = getEnteredOtp();
+      if (otp.length !== 6) {
+        showAlert("Please enter all 6 digits of your verification code.", "error");
+        return;
+      }
+      const btn = document.getElementById("btnVerifyOtpSubmit");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+      try {
+        const res = await window.bytaapAPI.verifyOtp(pendingOtpEmail, otp);
+        if (res.ok) {
+          if (pendingOtpPurpose === "reset") {
+            document.getElementById("otpVerifyScreen").style.display = "none";
+            document.getElementById("resetNewPassForm").style.display = "block";
+            return;
+          }
+          showAlert("Email verified successfully! Redirecting to your dashboard...", "success");
+          const u = res.data.session && res.data.session.user;
+          setTimeout(() => {
+            window.location.href = (u && u.role === "admin") ? "admin.html" : "dashboard.html";
+          }, 600);
+        } else {
+          const isExpired = (res.error || "").toLowerCase().includes("expired");
+          showAlert(res.error || "Invalid verification code.", isExpired ? "expired" : "error");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Verify email";
+      }
+    }
+
+    async function handleResendOtp() {
+      showAlert("");
+      const btn = document.getElementById("btnResendOtp");
+      btn.disabled = true;
+      const res = await window.bytaapAPI.resendOtp(pendingOtpEmail);
+      btn.disabled = false;
+      if (res.ok) {
+        showAlert("A new 6-digit verification code has been sent to your email.", "success");
+        startResendCooldown(res.data.cooldownSeconds || 60);
+      } else {
+        showAlert(res.error || "Could not resend code.", "error");
+      }
+    }
+
+    function handleChangeEmail() {
+      clearInterval(cooldownTimer);
+      switchAuthTab(pendingOtpPurpose === "reset" ? "reset" : (pendingOtpPurpose === "login" ? "login" : "signup"));
+    }
+
+    async function handleResetSavePassword(e) {
+      e.preventDefault();
+      showAlert("");
+      const p1 = document.getElementById("resNewPass").value;
+      const p2 = document.getElementById("resNewPassConfirm").value;
+      if (p1 !== p2) { showAlert("Passwords do not match.", "error"); return; }
+      const btn = document.getElementById("btnResetSavePass");
+      btn.disabled = true;
+      const res = await window.bytaapAPI.resetPassword(pendingOtpEmail, null, p1);
+      btn.disabled = false;
+      if (res.ok) {
+        showAlert("Password updated! You can now sign in.", "success");
+        setTimeout(() => switchAuthTab("login"), 900);
+      } else {
+        showAlert(res.error || "Failed to update password.", "error");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", initOtpBoxes);
   </script>
 </body>
 </html>
