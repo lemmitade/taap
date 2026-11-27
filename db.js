@@ -5,7 +5,12 @@ const path = require('path');
 
 class NeonDB {
   constructor() {
-    this.url = process.env.DATABASE_URL || '';
+    this.url = process.env.DATABASE_URL
+      || process.env.STORAGE_DATABASE_URL
+      || process.env.STORAGE_URL
+      || process.env.STORAGE_POSTGRES_URL
+      || process.env.POSTGRES_URL
+      || '';
     this.sql = this.url ? neon(this.url) : null;
     this.initialized = false;
   }

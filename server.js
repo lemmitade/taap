@@ -227,6 +227,13 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Taap Local Server running at: http://localhost:${PORT}/ (DB: ${db.isConnected() ? 'Neon PostgreSQL' : 'Local Fallback'})`);
-});
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 Taap Local Server running at: http://localhost:${PORT}/ (DB: ${db.isConnected() ? 'Neon PostgreSQL' : 'Local Fallback'})`);
+  });
+}
+
+module.exports = (req, res) => {
+  let reqPath = req.url.split('?')[0];
+  return handleApi(req, res, reqPath);
+};
