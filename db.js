@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { neon } = require('@neondatabase/serverless');
+const { Pool } = require('@neondatabase/serverless');
 const fs = require('fs');
 const path = require('path');
 
@@ -11,26 +11,26 @@ class NeonDB {
       || process.env.STORAGE_POSTGRES_URL
       || process.env.POSTGRES_URL
       || '';
-    this.sql = this.url ? neon(this.url) : null;
+    this.pool = this.url ? new Pool({ connectionString: this.url }) : null;
     this.initialized = false;
   }
 
   isConnected() {
-    return !!this.sql;
+    return !!this.pool;
   }
 
   async ensureSchema() {
-    if (!this.sql || this.initialized) return;
+    if (!this.pool || this.initialized) return;
     try {
       const schemaPath = path.join(__dirname, 'neon-schema.sql');
       if (fs.existsSync(schemaPath)) {
         const raw = fs.readFileSync(schemaPath, 'utf8');
         const statements = raw
           .split(/;\s*\r?\n/)
-          .map(s => s.trim())
-          .filter(s => s && !s.startsWith('--'));
+          .map(s => s.replace(/^--.*$/gm, '').trim())
+          .filter(Boolean);
         for (const stmt of statements) {
-          await this.sql.query(stmt);
+          await this.pool.query(stmt);
         }
       }
       this.initialized = true;
@@ -41,9 +41,10 @@ class NeonDB {
   }
 
   async query(text, params = []) {
-    if (!this.sql) throw new Error('Neon DATABASE_URL is not configured');
+    if (!this.pool) throw new Error('Neon DATABASE_URL is not configured');
     await this.ensureSchema();
-    return await this.sql.query(text, params);
+    const res = await this.pool.query(text, params);
+    return res.rows;
   }
 }
 
