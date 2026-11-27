@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="store.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
   <script src="api.js"></script>
   <style>
@@ -379,6 +380,34 @@
 
           <div id="adminPaymentSettingsList" class="grid grid-2" style="gap: var(--space-4);">
             <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Neon PostgreSQL & Storage Connection -->
+        <div class="card p-6" style="border-radius: var(--r-xl);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h2 style="font-size: 1.2rem; font-weight: 700;">Neon PostgreSQL Database</h2>
+              <p class="text-secondary" style="font-size: 0.85rem;">Add <code>DATABASE_URL</code> from your Neon Console to <code>.env</code> and run <code>neon-schema.sql</code> to persist all data in Neon PostgreSQL.</p>
+            </div>
+            <span id="supaConnBadge" class="badge-nfc">Checking...</span>
+          </div>
+          <div class="grid grid-2" style="gap:12px; margin-bottom:12px;">
+            <div class="form-group">
+              <label class="form-label">Supabase Project URL</label>
+              <input type="url" id="supaConfigUrl" class="form-control" placeholder="https://your-project.supabase.co" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Supabase Anon Public Key</label>
+              <input type="password" id="supaConfigKey" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIs..." />
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; cursor:pointer;">
+              <input type="checkbox" id="supaConfigEnabled" style="accent-color:#C9E610;" />
+              Enable Live Supabase Database & Storage Sync
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveSupabaseConnectionConfig()">Save Supabase Config</button>
           </div>
         </div>
       </div>
@@ -1555,8 +1584,44 @@
       window.location.href = "login.html";
     }
 
+    function saveSupabaseConnectionConfig() {
+      const url = document.getElementById("supaConfigUrl").value.trim();
+      const key = document.getElementById("supaConfigKey").value.trim();
+      const enabled = document.getElementById("supaConfigEnabled").checked;
+      window.bytaapSupabase.saveConfig(url, key, enabled);
+      loadSupabaseConnectionUI();
+      showToast(window.bytaapSupabase.isConnected() ? "Connected to Supabase & Storage!" : "Saved (Local fallback active)");
+    }
+
+    async function loadSupabaseConnectionUI() {
+      if (!window.bytaapSupabase) return;
+      const badge = document.getElementById("supaConnBadge");
+      try {
+        const res = await fetch('/api/health');
+        if (res.ok) {
+          const h = await res.json();
+          if (h.connected) {
+            badge.textContent = "✓ Neon PostgreSQL Connected";
+            badge.style.color = "#C9E610";
+            return;
+          }
+        }
+      } catch (e) {}
+      const cfg = window.bytaapSupabase.config || {};
+      const urlEl = document.getElementById("supaConfigUrl");
+      if (urlEl) {
+        urlEl.value = cfg.url || "";
+        document.getElementById("supaConfigKey").value = cfg.anonKey || "";
+        document.getElementById("supaConfigEnabled").checked = !!cfg.enabled;
+        const connected = window.bytaapSupabase.isConnected();
+        badge.textContent = connected ? "✓ Supabase Connected" : "Local Fallback (Set DATABASE_URL in .env for Neon)";
+        badge.style.color = connected ? "#C9E610" : "#00AEF0";
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       checkAdminAuth();
+      loadSupabaseConnectionUI();
       refreshCurrentTab();
     });
   </script>

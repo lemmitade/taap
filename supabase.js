@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Taap Platform — supabase.js (Supabase Client & Sync Adapter)
    ============================================================ */
 
@@ -7,8 +7,23 @@ const SUPABASE_CONFIG_KEY = 'bytaap_supabase_config_v2';
 class SupabaseService {
   constructor() {
     this.client = null;
+    this.neonConnected = false;
     this.config = this.loadConfig();
     this.initClient();
+    this.checkNeonHealth();
+  }
+
+  async checkNeonHealth() {
+    try {
+      const res = await fetch('/api/health');
+      if (res.ok) {
+        const json = await res.json();
+        this.neonConnected = !!json.connected;
+        if (this.neonConnected) console.log("⚡ Connected to Neon Serverless PostgreSQL.");
+      }
+    } catch (e) {
+      this.neonConnected = false;
+    }
   }
 
   loadConfig() {
@@ -52,6 +67,13 @@ class SupabaseService {
   // ── Database Table Accessors with automatic fallback ──
 
   async getProfiles() {
+    if (this.neonConnected) {
+      try {
+        const r = await fetch('/api/profiles');
+        const j = await r.json();
+        if (j.ok && Array.isArray(j.data) && j.data.length > 0) return j.data;
+      } catch (e) {}
+    }
     if (this.isConnected()) {
       try {
         const { data, error } = await this.client.from('profiles').select('*');
@@ -64,6 +86,13 @@ class SupabaseService {
   }
 
   async getProfileBySlug(slug) {
+    if (this.neonConnected) {
+      try {
+        const r = await fetch(`/api/profiles/${encodeURIComponent(slug)}`);
+        const j = await r.json();
+        if (j.ok && j.data) return j.data;
+      } catch (e) {}
+    }
     if (this.isConnected()) {
       try {
         const { data, error } = await this.client.from('profiles').select('*').eq('slug', slug).single();
@@ -76,6 +105,15 @@ class SupabaseService {
   }
 
   async saveProfile(profile) {
+    if (this.neonConnected) {
+      try {
+        const r = await fetch('/api/profiles', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile)
+        });
+        const j = await r.json();
+        if (j.ok && j.data) { window.bytaapStore.saveProfile(j.data); return j.data; }
+      } catch (e) {}
+    }
     if (this.isConnected()) {
       try {
         const { data, error } = await this.client.from('profiles').upsert(profile).select().single();
@@ -201,6 +239,46 @@ class SupabaseService {
       }
     }
     return window.bytaapStore.getNfcCards();
+  }
+
+  // ── Supabase Storage Upload with automatic base64 fallback ──
+  _fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(e.target.result);
+      reader.onerror = (err) => reject(err);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async uploadFile(bucket, file, folder = 'uploads') {
+    if (!file) throw new Error("No file provided.");
+    if (this.isConnected()) {
+      try {
+        const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+        const safeName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
+        const { error: uploadErr } = await this.client.storage
+          .from(bucket)
+          .upload(safeName, file, { upsert: true, contentType: file.type });
+
+        if (!uploadErr) {
+          if (bucket === 'profile-assets') {
+            const { data } = this.client.storage.from(bucket).getPublicUrl(safeName);
+            if (data && data.publicUrl) return { ok: true, url: data.publicUrl, storage: 'supabase' };
+          } else {
+            const { data } = await this.client.storage.from(bucket).createSignedUrl(safeName, 60 * 60 * 24 * 365);
+            if (data && data.signedUrl) return { ok: true, url: data.signedUrl, storage: 'supabase' };
+          }
+        } else {
+          console.warn("Supabase storage upload error, falling back to local:", uploadErr);
+        }
+      } catch (e) {
+        console.warn("Supabase storage exception, falling back to local:", e);
+      }
+    }
+
+    const dataUrl = await this._fileToDataUrl(file);
+    return { ok: true, url: dataUrl, storage: 'local' };
   }
 }
 

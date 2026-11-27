@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -290,6 +290,49 @@
         </div>
       </div>
 
+      <!-- Appointment Booking Section -->
+      <div id="bookingSection" class="prof-section" style="display:none;">
+        <div class="prof-section-label">Appointment Booking</div>
+        <div style="background:var(--profile-card, #171824); border:1px solid var(--profile-border, rgba(255,255,255,0.08)); border-radius:16px; padding:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <div id="pubBookingTitle" style="font-weight:700; font-size:1rem;">Book a 1-on-1 Consultation</div>
+              <div id="pubBookingMeta" style="font-size:0.8rem; opacity:0.72; margin-top:2px;"></div>
+            </div>
+            <span id="pubBookingPrice" style="font-size:0.8rem; font-weight:700; color:var(--profile-accent, #C9E610);"></span>
+          </div>
+
+          <div id="pubBookingExternalWrap" style="display:none;">
+            <a id="pubBookingExternalBtn" href="#" target="_blank" class="btn btn-primary" style="width:100%;">Schedule Appointment ↗</a>
+          </div>
+
+          <form id="pubBookingForm" onsubmit="submitPublicBooking(event)" style="display:none;">
+            <div class="grid grid-2" style="gap:10px; margin-bottom:10px;">
+              <input type="text" id="bkVisitorName" class="form-control" placeholder="Your Name *" required />
+              <input type="email" id="bkVisitorEmail" class="form-control" placeholder="Your Email *" required />
+            </div>
+            <div class="grid grid-3" style="gap:10px; margin-bottom:10px;">
+              <input type="tel" id="bkVisitorPhone" class="form-control" placeholder="Phone (optional)" />
+              <input type="date" id="bkDate" class="form-control" required />
+              <select id="bkTime" class="form-control" required>
+                <option value="09:00">09:00 AM</option>
+                <option value="10:30">10:30 AM</option>
+                <option value="12:00">12:00 PM</option>
+                <option value="14:00">02:00 PM</option>
+                <option value="15:30">03:30 PM</option>
+                <option value="17:00">05:00 PM</option>
+              </select>
+            </div>
+            <input type="text" id="bkNotes" class="form-control" placeholder="Topic or brief notes (optional)" style="margin-bottom:12px;" />
+            <button type="submit" id="pubBookingSubmitBtn" class="btn btn-primary" style="width:100%;">Confirm Appointment Request</button>
+          </form>
+
+          <div id="pubBookingSuccess" style="display:none; padding:12px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); font-size:0.85rem; text-align:center;">
+            ✓ Appointment request sent! The profile owner will confirm shortly.
+          </div>
+        </div>
+      </div>
+
       <!-- Minimal Verified Footer -->
       <div style="margin-top:28px; padding-top:16px; border-top:1px solid var(--profile-border, rgba(255,255,255,0.08)); font-size:0.75rem; opacity:0.55; text-align:center;">
         <span id="profCardSerialWrap" style="display:none;">NFC Serial: <span id="profCardSerial"></span> • </span>
@@ -538,6 +581,47 @@
       // Inquiry section
       if (vis.inquiry !== false && (u.email || u.phone)) {
         document.getElementById("inquirySection").style.display = "block";
+      }
+
+      // Appointment Booking section
+      const bk = u.booking || { enabled: false };
+      if (vis.booking !== false && bk.enabled) {
+        document.getElementById("bookingSection").style.display = "block";
+        document.getElementById("pubBookingTitle").textContent = bk.title || "Book a 1-on-1 Consultation";
+        document.getElementById("pubBookingPrice").textContent = bk.price || "";
+        document.getElementById("pubBookingMeta").textContent = [bk.duration || "30 min", bk.availableDays, bk.hours].filter(Boolean).join(" • ");
+
+        if (bk.mode === "external" && bk.calendarUrl) {
+          document.getElementById("pubBookingExternalWrap").style.display = "block";
+          document.getElementById("pubBookingExternalBtn").href = bk.calendarUrl;
+        } else {
+          document.getElementById("pubBookingForm").style.display = "block";
+          const today = new Date().toISOString().split("T")[0];
+          document.getElementById("bkDate").min = today;
+          document.getElementById("bkDate").value = today;
+        }
+      }
+    }
+
+    function submitPublicBooking(e) {
+      e.preventDefault();
+      if (!activeProfile) return;
+      try {
+        window.bytaapStore.createBooking({
+          profileSlug: activeProfile.slug,
+          visitorName: document.getElementById("bkVisitorName").value,
+          visitorEmail: document.getElementById("bkVisitorEmail").value,
+          visitorPhone: document.getElementById("bkVisitorPhone").value,
+          date: document.getElementById("bkDate").value,
+          time: document.getElementById("bkTime").value,
+          notes: document.getElementById("bkNotes").value
+        });
+        trackAction("booking_submit");
+        document.getElementById("pubBookingForm").style.display = "none";
+        document.getElementById("pubBookingSuccess").style.display = "block";
+        showToast("Appointment request submitted!");
+      } catch (err) {
+        showToast(err.message || "Could not submit booking", "error");
       }
     }
 

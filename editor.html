@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="store.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
   <script src="api.js"></script>
   <style>
@@ -158,6 +159,7 @@
       <button type="button" class="studio-nav-btn" onclick="switchSection('contacts', this)">🔗 6. Contact & Socials</button>
       <button type="button" class="studio-nav-btn" onclick="switchSection('media', this)">📄 7. Media & Documents</button>
       <button type="button" class="studio-nav-btn" onclick="switchSection('sharing', this)">📶 8. Sharing & NFC</button>
+      <button type="button" class="studio-nav-btn" onclick="switchSection('booking', this)">📅 9. Appointment Booking</button>
     </aside>
 
     <!-- CENTER: Main Editing Workspace -->
@@ -301,6 +303,7 @@
           <label class="toggle-switch"><input type="checkbox" id="visCv" checked onchange="updateAppearanceFromInputs()" /> Show CV Download</label>
           <label class="toggle-switch"><input type="checkbox" id="visSocials" checked onchange="updateAppearanceFromInputs()" /> Show Social Links</label>
           <label class="toggle-switch"><input type="checkbox" id="visInquiry" checked onchange="updateAppearanceFromInputs()" /> Show Contact Inquiry</label>
+          <label class="toggle-switch"><input type="checkbox" id="visBooking" checked onchange="updateAppearanceFromInputs()" /> Show Appointment Booking</label>
         </div>
       </section>
 
@@ -568,6 +571,69 @@
         </div>
       </section>
 
+      <!-- 9. APPOINTMENT BOOKING -->
+      <section class="studio-panel" id="panel-booking">
+        <h2 class="studio-section-title">Appointment Booking</h2>
+        <p class="studio-section-sub">Let clients and visitors schedule 1-on-1 consultations or meetings directly from your public profile.</p>
+
+        <div style="background:#171824; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px; margin-bottom:20px;">
+          <label class="toggle-switch" style="font-weight:700; font-size:0.95rem; margin-bottom:14px;">
+            <input type="checkbox" id="bkEnabled" onchange="onBookingFieldInput()" />
+            Enable Appointment Booking on Public Profile
+          </label>
+
+          <div class="grid grid-2" style="gap:14px; margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label">Booking Mode</label>
+              <select id="bkMode" class="form-control" onchange="toggleBookingModeUI(); onBookingFieldInput();">
+                <option value="built_in">Built-in Taap Booking Form</option>
+                <option value="external">External Calendar Link (Calendly / Cal.com)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Section Title</label>
+              <input type="text" id="bkTitle" class="form-control" placeholder="Book a 1-on-1 Consultation" oninput="onBookingFieldInput()" />
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="gap:14px; margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label">Session Duration</label>
+              <select id="bkDuration" class="form-control" onchange="onBookingFieldInput()">
+                <option value="15 min">15 min</option>
+                <option value="30 min" selected>30 min</option>
+                <option value="45 min">45 min</option>
+                <option value="60 min">60 min</option>
+                <option value="90 min">90 min</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Session Fee / Label</label>
+              <input type="text" id="bkPrice" class="form-control" placeholder="Free Discovery Call or $85" oninput="onBookingFieldInput()" />
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="gap:14px;" id="bkBuiltInFields">
+            <div class="form-group">
+              <label class="form-label">Available Days</label>
+              <input type="text" id="bkDays" class="form-control" placeholder="Mon – Fri" oninput="onBookingFieldInput()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Available Hours</label>
+              <input type="text" id="bkHours" class="form-control" placeholder="09:00 – 17:00" oninput="onBookingFieldInput()" />
+            </div>
+          </div>
+
+          <div class="form-group" id="bkExternalField" style="display:none; margin-top:12px;">
+            <label class="form-label">External Calendar URL</label>
+            <input type="url" id="bkCalendarUrl" class="form-control" placeholder="https://calendly.com/your-name" oninput="onBookingFieldInput()" />
+          </div>
+        </div>
+
+        <h3 style="font-size:1.05rem; font-weight:700; margin-bottom:10px;">Incoming Appointment Requests</h3>
+        <div id="studioBookingsList"></div>
+      </section>
+
     </main>
 
     <!-- RIGHT: Sticky Live Mobile Preview -->
@@ -611,6 +677,15 @@
           <div id="prevSocialsWrap" style="padding:0 16px 12px;">
             <div style="font-size:0.68rem; text-transform:uppercase; opacity:0.6; font-weight:700; margin-bottom:6px;">Connect</div>
             <div id="prevSocialsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+          </div>
+
+          <div id="prevBookingWrap" style="padding:0 16px 14px; display:none;">
+            <div style="font-size:0.68rem; text-transform:uppercase; opacity:0.6; font-weight:700; margin-bottom:6px;">Appointment</div>
+            <div id="prevBookingCard" style="border-radius:12px; padding:10px 12px;">
+              <div id="prevBookingTitle" style="font-size:0.78rem; font-weight:700;">Book a 1-on-1 Consultation</div>
+              <div id="prevBookingMeta" style="font-size:0.68rem; opacity:0.75; margin:3px 0 8px;">30 min • Free Discovery Call</div>
+              <div id="prevBookingBtn" style="text-align:center; padding:6px 10px; font-size:0.72rem; font-weight:700;">📅 Book Appointment</div>
+            </div>
           </div>
         </div>
       </div>
@@ -671,7 +746,12 @@
       themeId: "obsidian", mode: "dark", accentColor: "#C9E610",
       fontFamily: "'Plus Jakarta Sans', sans-serif", backgroundStyle: "gradient",
       buttonStyle: "pill", layout: "centered", coverPosition: "center",
-      visibility: { services: true, portfolio: true, skills: true, video: true, cv: true, socials: true, inquiry: true }
+      visibility: { services: true, portfolio: true, skills: true, video: true, cv: true, socials: true, inquiry: true, booking: true }
+    };
+    let bookingConfig = {
+      enabled: true, mode: "built_in", title: "Book a 1-on-1 Consultation",
+      duration: "30 min", price: "Free Discovery Call", availableDays: "Mon – Fri",
+      hours: "09:00 – 17:00", calendarUrl: ""
     };
     let isPublished = true;
     let hasUnsavedChanges = false;
@@ -744,10 +824,12 @@
 
       renderThemePresets();
       syncAppearanceInputs();
+      syncBookingInputs();
       renderServicesList();
       renderPortfolioList();
       renderSkillsList();
       renderSocialsList();
+      renderStudioBookings();
       updateSharingSection();
       updatePublishBadge();
       updateLivePreview();
@@ -821,38 +903,41 @@
       }, 1500);
     }
 
-    function handleImageUpload(e, targetInputId, thumbId) {
+    async function handleImageUpload(e, targetInputId, thumbId) {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 2.5 * 1024 * 1024) { showToast("Image must be under 2.5MB", "error"); return; }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        document.getElementById(targetInputId).value = ev.target.result;
+      if (file.size > 4 * 1024 * 1024) { showToast("Image must be under 4MB", "error"); return; }
+      try {
+        const res = await window.bytaapSupabase.uploadFile("profile-assets", file, "images");
+        document.getElementById(targetInputId).value = res.url;
         if (thumbId) {
           const t = document.getElementById(thumbId);
-          if (t.tagName === "IMG") t.src = ev.target.result;
-          else t.style.backgroundImage = `url('${ev.target.result}')`;
+          if (t.tagName === "IMG") t.src = res.url;
+          else t.style.backgroundImage = `url('${res.url}')`;
         }
         onFieldInput();
-        showToast("Image uploaded successfully");
-      };
-      reader.readAsDataURL(file);
+        showToast(res.storage === "supabase" ? "Uploaded to Supabase Storage" : "Image attached locally");
+      } catch (err) {
+        showToast("Upload failed", "error");
+      }
     }
 
-    function handlePdfUpload(e, targetInputId, statusId) {
+    async function handlePdfUpload(e, targetInputId, statusId) {
       const file = e.target.files[0];
       if (!file) return;
       if (file.type !== "application/pdf") { showToast("Please select a valid PDF file", "error"); return; }
-      if (file.size > 4 * 1024 * 1024) { showToast("PDF must be under 4MB", "error"); return; }
+      if (file.size > 6 * 1024 * 1024) { showToast("PDF must be under 6MB", "error"); return; }
       document.getElementById(statusId).textContent = `Uploading ${file.name}...`;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        document.getElementById(targetInputId).value = ev.target.result;
-        document.getElementById(statusId).textContent = `✓ Attached: ${file.name}`;
+      try {
+        const res = await window.bytaapSupabase.uploadFile("profile-assets", file, "documents");
+        document.getElementById(targetInputId).value = res.url;
+        document.getElementById(statusId).textContent = `✓ Attached (${res.storage}): ${file.name}`;
         onFieldInput();
-        showToast("PDF document attached");
-      };
-      reader.readAsDataURL(file);
+        showToast(res.storage === "supabase" ? "PDF uploaded to Supabase Storage" : "PDF document attached");
+      } catch (err) {
+        document.getElementById(statusId).textContent = "Upload failed";
+        showToast("PDF upload failed", "error");
+      }
     }
 
     // ── Appearance Studio ──
@@ -900,6 +985,75 @@
       document.getElementById("visCv").checked = v.cv !== false;
       document.getElementById("visSocials").checked = v.socials !== false;
       document.getElementById("visInquiry").checked = v.inquiry !== false;
+      document.getElementById("visBooking").checked = v.booking !== false;
+    }
+
+    function syncBookingInputs() {
+      if (activeUser && activeUser.booking) {
+        bookingConfig = { ...bookingConfig, ...activeUser.booking };
+      }
+      document.getElementById("bkEnabled").checked = bookingConfig.enabled !== false;
+      document.getElementById("bkMode").value = bookingConfig.mode || "built_in";
+      document.getElementById("bkTitle").value = bookingConfig.title || "Book a 1-on-1 Consultation";
+      document.getElementById("bkDuration").value = bookingConfig.duration || "30 min";
+      document.getElementById("bkPrice").value = bookingConfig.price || "";
+      document.getElementById("bkDays").value = bookingConfig.availableDays || "Mon – Fri";
+      document.getElementById("bkHours").value = bookingConfig.hours || "09:00 – 17:00";
+      document.getElementById("bkCalendarUrl").value = bookingConfig.calendarUrl || "";
+      toggleBookingModeUI();
+    }
+
+    function toggleBookingModeUI() {
+      const isExt = document.getElementById("bkMode").value === "external";
+      document.getElementById("bkBuiltInFields").style.display = isExt ? "none" : "grid";
+      document.getElementById("bkExternalField").style.display = isExt ? "block" : "none";
+    }
+
+    function onBookingFieldInput() {
+      bookingConfig = {
+        enabled: document.getElementById("bkEnabled").checked,
+        mode: document.getElementById("bkMode").value,
+        title: document.getElementById("bkTitle").value.trim() || "Book a 1-on-1 Consultation",
+        duration: document.getElementById("bkDuration").value,
+        price: document.getElementById("bkPrice").value.trim(),
+        availableDays: document.getElementById("bkDays").value.trim(),
+        hours: document.getElementById("bkHours").value.trim(),
+        calendarUrl: document.getElementById("bkCalendarUrl").value.trim()
+      };
+      onFieldInput();
+    }
+
+    function renderStudioBookings() {
+      const c = document.getElementById("studioBookingsList");
+      if (!c) return;
+      const slug = document.getElementById("editSlug").value.trim() || (activeUser && activeUser.slug);
+      const list = window.bytaapStore.getBookingsForProfile(slug);
+      if (list.length === 0) {
+        c.innerHTML = `<div style="font-size:0.85rem; color:#A1A3B5; padding:16px; border:1px dashed rgba(255,255,255,0.12); border-radius:12px;">No appointment requests yet.</div>`;
+        return;
+      }
+      c.innerHTML = list.map(b => `
+        <div class="item-row" style="cursor:default;">
+          <div>
+            <strong>${b.visitorName}</strong> <span style="font-size:0.78rem; color:#00AEF0;">${b.date} at ${b.time}</span>
+            <div style="font-size:0.78rem; color:#A1A3B5;">${b.visitorEmail} ${b.visitorPhone ? '• ' + b.visitorPhone : ''}</div>
+            ${b.notes ? `<div style="font-size:0.75rem; color:#A1A3B5; margin-top:2px;">"${b.notes}"</div>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="status-pill status-${b.status === 'confirmed' ? 'approved' : (b.status === 'cancelled' ? 'rejected' : 'pending')}">${b.status}</span>
+            ${b.status === 'pending' ? `
+              <button type="button" class="btn btn-primary btn-sm" style="font-size:0.7rem; padding:3px 8px;" onclick="updateStudioBookingStatus('${b.id}', 'confirmed')">Confirm</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="font-size:0.7rem; color:#f43f5e;" onclick="updateStudioBookingStatus('${b.id}', 'cancelled')">Cancel</button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateStudioBookingStatus(id, status) {
+      window.bytaapStore.updateBookingStatus(id, status);
+      renderStudioBookings();
+      showToast(`Appointment ${status}`);
     }
 
     function updateAppearanceFromInputs() {
@@ -918,7 +1072,8 @@
         video: document.getElementById("visVideo").checked,
         cv: document.getElementById("visCv").checked,
         socials: document.getElementById("visSocials").checked,
-        inquiry: document.getElementById("visInquiry").checked
+        inquiry: document.getElementById("visInquiry").checked,
+        booking: document.getElementById("visBooking").checked
       };
       onFieldInput();
     }
@@ -1282,6 +1437,20 @@
           <span style="color:${accent};">↗</span>
         </div>
       `).join('');
+
+      const bkWrap = document.getElementById("prevBookingWrap");
+      const showBk = vis.booking !== false && bookingConfig.enabled !== false;
+      bkWrap.style.display = showBk ? "block" : "none";
+      if (showBk) {
+        document.getElementById("prevBookingCard").style.background = cardBg;
+        document.getElementById("prevBookingCard").style.border = `1px solid ${cardBorder}`;
+        document.getElementById("prevBookingTitle").textContent = bookingConfig.title || "Book a 1-on-1 Consultation";
+        document.getElementById("prevBookingMeta").textContent = `${bookingConfig.duration || '30 min'}${bookingConfig.price ? ' • ' + bookingConfig.price : ''}`;
+        const bkBtn = document.getElementById("prevBookingBtn");
+        bkBtn.style.background = accent;
+        bkBtn.style.color = isLight && accent === "#171824" ? "#FFFFFF" : "#080910";
+        bkBtn.style.borderRadius = btnRad;
+      }
     }
 
     // ── Save & Publish Flow ──
@@ -1325,6 +1494,7 @@
         cv_url: document.getElementById("editCvUrl").value.trim(),
         deck_url: document.getElementById("editDeckUrl").value.trim(),
         video_embeds: embedVid ? [{ title: "Introduction Video", url: embedVid }] : [],
+        booking: bookingConfig,
         is_published: publishFlag
       };
     }

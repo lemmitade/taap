@@ -1,6 +1,8 @@
-﻿const http = require('http');
+require('dotenv').config();
+const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const db = require('./db');
 
 const PORT = process.env.PORT || 8080;
 const ROOT = __dirname;
@@ -20,9 +22,174 @@ const MIME_TYPES = {
   '.vcf': 'text/vcard; charset=utf-8'
 };
 
+function sendJson(res, status, data) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type'
+  });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk;
+      if (body.length > 10 * 1024 * 1024) reject(new Error('Payload too large'));
+    });
+    req.on('end', () => {
+      try {
+        resolve(body ? JSON.parse(body) : {});
+      } catch (e) {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+  });
+}
+
+async function handleApi(req, res, reqPath) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    });
+    return res.end();
+  }
+
+  if (reqPath === '/api/health' && req.method === 'GET') {
+    return sendJson(res, 200, {
+      ok: true,
+      database: db.isConnected() ? 'neon' : 'local_fallback',
+      connected: db.isConnected()
+    });
+  }
+
+  if (!db.isConnected()) {
+    return sendJson(res, 503, { ok: false, error: 'Neon DATABASE_URL not configured in .env' });
+  }
+
+  try {
+    // Profiles
+    if (reqPath === '/api/profiles' && req.method === 'GET') {
+      const rows = await db.query('SELECT * FROM profiles ORDER BY created_at DESC');
+      return sendJson(res, 200, { ok: true, data: rows });
+    }
+    if (reqPath.startsWith('/api/profiles/') && req.method === 'GET') {
+      const slug = decodeURIComponent(reqPath.replace('/api/profiles/', ''));
+      const rows = await db.query('SELECT * FROM profiles WHERE slug = $1 OR id = $1 LIMIT 1', [slug]);
+      return sendJson(res, rows[0] ? 200 : 404, { ok: !!rows[0], data: rows[0] || null });
+    }
+    if (reqPath === '/api/profiles' && req.method === 'POST') {
+      const p = await readBody(req);
+      const id = p.id || ('usr_' + Date.now());
+      const rows = await db.query(
+        `INSERT INTO profiles (id, email, slug, name, title, bio, phone, location, avatar, cover, theme_color, verified, status, role, is_published, lifetime_membership, nfc_card_code, appearance, services, portfolio_projects, skills, social_links, video_embeds, booking, cv_url, deck_url, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,NOW())
+         ON CONFLICT (id) DO UPDATE SET
+           email=EXCLUDED.email, slug=EXCLUDED.slug, name=EXCLUDED.name, title=EXCLUDED.title, bio=EXCLUDED.bio,
+           phone=EXCLUDED.phone, location=EXCLUDED.location, avatar=EXCLUDED.avatar, cover=EXCLUDED.cover,
+           theme_color=EXCLUDED.theme_color, is_published=EXCLUDED.is_published, lifetime_membership=EXCLUDED.lifetime_membership,
+           nfc_card_code=EXCLUDED.nfc_card_code, appearance=EXCLUDED.appearance, services=EXCLUDED.services,
+           portfolio_projects=EXCLUDED.portfolio_projects, skills=EXCLUDED.skills, social_links=EXCLUDED.social_links,
+           video_embeds=EXCLUDED.video_embeds, booking=EXCLUDED.booking, cv_url=EXCLUDED.cv_url, deck_url=EXCLUDED.deck_url, updated_at=NOW()
+         RETURNING *`,
+        [
+          id, p.email, p.slug, p.name, p.title || '', p.bio || '', p.phone || '', p.location || '',
+          p.avatar || '', p.cover || '', p.theme_color || '#C9E610', !!p.verified, p.status || 'active',
+          p.role || 'user', p.is_published !== false, !!p.lifetime_membership, p.nfcCardCode || p.nfc_card_code || null,
+          JSON.stringify(p.appearance || {}), JSON.stringify(p.services || []), JSON.stringify(p.portfolio_projects || []),
+          JSON.stringify(p.skills || []), JSON.stringify(p.social_links || []), JSON.stringify(p.video_embeds || []),
+          JSON.stringify(p.booking || {}), p.cv_url || '', p.deck_url || ''
+        ]
+      );
+      return sendJson(res, 200, { ok: true, data: rows[0] });
+    }
+
+    // Payment Settings
+    if (reqPath === '/api/payment-settings' && req.method === 'GET') {
+      const rows = await db.query('SELECT * FROM payment_settings ORDER BY sort_order ASC');
+      return sendJson(res, 200, { ok: true, data: rows });
+    }
+
+    // Payments
+    if (reqPath === '/api/payments' && req.method === 'GET') {
+      const rows = await db.query('SELECT * FROM payments ORDER BY created_at DESC');
+      return sendJson(res, 200, { ok: true, data: rows });
+    }
+    if (reqPath === '/api/payments' && req.method === 'POST') {
+      const p = await readBody(req);
+      const id = p.id || ('pay_' + Date.now());
+      const rows = await db.query(
+        `INSERT INTO payments (id, user_id, order_id, customer_name, email, transaction_id, payment_method, product_purchased, amount, screenshot_url, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending_verification') RETURNING *`,
+        [id, p.user_id || null, p.order_id || null, p.customer_name, p.email, p.transaction_id, p.payment_method, p.product_purchased || 'Taap NFC Card + Lifetime Membership', p.amount, p.screenshot_url]
+      );
+      return sendJson(res, 201, { ok: true, data: rows[0] });
+    }
+
+    // Orders
+    if (reqPath === '/api/orders' && req.method === 'POST') {
+      const o = await readBody(req);
+      const id = o.id || ('ord_' + Date.now());
+      const rows = await db.query(
+        `INSERT INTO nfc_orders (id, order_number, user_id, customer_name, email, phone, quantity, card_model, delivery_address, customization_details, total_amount)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+        [id, o.order_number, o.user_id || null, o.customer_name, o.email, o.phone, o.quantity, o.card_model, o.delivery_address, JSON.stringify(o.customization_details || {}), o.total_amount]
+      );
+      return sendJson(res, 201, { ok: true, data: rows[0] });
+    }
+
+    // Bulk Inquiries
+    if (reqPath === '/api/bulk-inquiries' && req.method === 'POST') {
+      const b = await readBody(req);
+      const id = b.id || ('blk_' + Date.now());
+      const rows = await db.query(
+        `INSERT INTO bulk_inquiries (id, name, email, phone, company_name, quantity_needed, custom_branding_required, message)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [id, b.name, b.email, b.phone, b.company_name || '', b.quantity_needed, !!b.custom_branding_required, b.message || '']
+      );
+      return sendJson(res, 201, { ok: true, data: rows[0] });
+    }
+
+    // Bookings
+    if (reqPath === '/api/bookings' && req.method === 'POST') {
+      const bk = await readBody(req);
+      const id = bk.id || ('bk_' + Date.now());
+      const rows = await db.query(
+        `INSERT INTO bookings (id, profile_slug, visitor_name, visitor_email, visitor_phone, date, time, notes, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending') RETURNING *`,
+        [id, bk.profileSlug, bk.visitorName, bk.visitorEmail, bk.visitorPhone || '', bk.date, bk.time, bk.notes || '']
+      );
+      return sendJson(res, 201, { ok: true, data: rows[0] });
+    }
+
+    // Analytics
+    if (reqPath === '/api/analytics' && req.method === 'POST') {
+      const ev = await readBody(req);
+      const id = ev.id || ('ev_' + Date.now());
+      await db.query(
+        `INSERT INTO analytics_events (id, slug, event_type, source, label, visitor_id) VALUES ($1,$2,$3,$4,$5,$6)`,
+        [id, ev.slug, ev.eventType, ev.source || 'direct', ev.label || '', ev.visitorId || '']
+      );
+      return sendJson(res, 201, { ok: true });
+    }
+
+    return sendJson(res, 404, { ok: false, error: 'API route not found' });
+  } catch (err) {
+    console.error('API Error:', err);
+    return sendJson(res, 500, { ok: false, error: err.message });
+  }
+}
+
 const server = http.createServer((req, res) => {
-  // Normalize URL and remove query string
   let reqPath = req.url.split('?')[0];
+  if (reqPath.startsWith('/api/')) {
+    return handleApi(req, res, reqPath);
+  }
+
   if (reqPath === '/' || reqPath === '') {
     reqPath = '/index.html';
   }
@@ -61,11 +228,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Taap Local Server running at:`);
-  console.log(`   ➜ Local:   http://localhost:${PORT}/`);
-  console.log(`   ➜ Admin:   http://localhost:${PORT}/admin.html`);
-  console.log(`   ➜ Dashboard: http://localhost:${PORT}/dashboard.html`);
-  console.log(`   ➜ Checkout:  http://localhost:${PORT}/checkout.html`);
-  console.log(`   ➜ Profile:   http://localhost:${PORT}/profile.html?u=sofia-chen`);
+  console.log(`🚀 Taap Local Server running at: http://localhost:${PORT}/ (DB: ${db.isConnected() ? 'Neon PostgreSQL' : 'Local Fallback'})`);
 });
-

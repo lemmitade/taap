@@ -327,3 +327,31 @@ VALUES
   ('BYTAAP-5520-ADD', 'Matte Black Metal', 'available', 'BATCH-2026-02')
 ON CONFLICT (card_code) DO NOTHING;
 
+-- ============================================================
+-- SUPABASE STORAGE BUCKETS & POLICIES
+-- ============================================================
+INSERT INTO storage.buckets (id, name, public)
+VALUES
+  ('profile-assets', 'profile-assets', true),
+  ('payment-proofs', 'payment-proofs', false)
+ON CONFLICT (id) DO NOTHING;
+
+-- Public read for profile-assets (avatars, covers, portfolio, CVs)
+CREATE POLICY "Public read profile-assets"
+  ON storage.objects FOR SELECT
+  USING (bucket_id = 'profile-assets');
+
+-- Authenticated upload/update for profile-assets
+CREATE POLICY "Authenticated upload profile-assets"
+  ON storage.objects FOR INSERT
+  WITH CHECK (bucket_id = 'profile-assets');
+
+-- Private payment-proofs: allow upload and admin/owner read
+CREATE POLICY "Upload payment-proofs"
+  ON storage.objects FOR INSERT
+  WITH CHECK (bucket_id = 'payment-proofs');
+
+CREATE POLICY "Admin read payment-proofs"
+  ON storage.objects FOR SELECT
+  USING (bucket_id = 'payment-proofs');
+

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="store.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
   <script src="api.js"></script>
   <style>
@@ -570,22 +571,19 @@
       document.getElementById("summaryTotalBig").textContent = `${total.toLocaleString()}.00 ETB`;
     }
 
-    // Handle Screenshot Upload with Drag & Drop and Preview
-    function handleScreenshotFile(file) {
+    // Handle Screenshot Upload with Drag & Drop and Supabase Storage support
+    async function handleScreenshotFile(file) {
       if (!file) return;
       if (!file.type.startsWith('image/')) {
         alert("Please upload an image file (PNG, JPG, or JPEG).");
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        uploadedScreenshotBase64 = e.target.result;
-        document.getElementById("screenshotPreviewImg").src = uploadedScreenshotBase64;
-        document.getElementById("screenshotPreviewWrapper").style.display = "block";
-        document.getElementById("screenshotDropzone").style.borderColor = "#10b981";
-      };
-      reader.readAsDataURL(file);
+      const res = await window.bytaapSupabase.uploadFile("payment-proofs", file, "screenshots");
+      uploadedScreenshotBase64 = res.url;
+      document.getElementById("screenshotPreviewImg").src = uploadedScreenshotBase64;
+      document.getElementById("screenshotPreviewWrapper").style.display = "block";
+      document.getElementById("screenshotDropzone").style.borderColor = "#10b981";
     }
 
     function clearScreenshot() {

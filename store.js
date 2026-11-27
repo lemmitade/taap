@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Taap Platform — store.js (Unified DataStore & State Engine)
    Supports full Supabase schema with automatic local persistence
    ============================================================ */
@@ -12,6 +12,7 @@ const STORAGE_KEYS = {
   PAYMENT_SETTINGS: 'bytaap_payment_settings_v2',
   LOGS: 'bytaap_system_logs_v2',
   ANALYTICS: 'bytaap_analytics_v2',
+  BOOKINGS: 'bytaap_bookings_v2',
   SESSION: 'bytaap_session_v2'
 };
 
@@ -478,6 +479,9 @@ class TaapDataStore {
     }
     if (!localStorage.getItem(STORAGE_KEYS.ANALYTICS)) {
       localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify([]));
+    }
+    if (!localStorage.getItem(STORAGE_KEYS.BOOKINGS)) {
+      localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify([]));
     }
   }
 
@@ -1356,6 +1360,44 @@ class TaapDataStore {
     if (user.skills && user.skills.length > 0) score += 5;
     if (user.social_links && user.social_links.length > 0) score += 10;
     return Math.min(100, score);
+  }
+
+  // ── Appointment Bookings ──
+  getBookingsForProfile(slug) {
+    if (!slug) return [];
+    return this.getItem(STORAGE_KEYS.BOOKINGS).filter(b => b.profileSlug === slug);
+  }
+
+  createBooking(data) {
+    const bookings = this.getItem(STORAGE_KEYS.BOOKINGS);
+    if (!data.profileSlug || !data.visitorName || !data.visitorEmail || !data.date || !data.time) {
+      throw new Error("Please complete all required booking fields (name, email, date, and time).");
+    }
+    const booking = {
+      id: "bk_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6),
+      profileSlug: data.profileSlug,
+      visitorName: data.visitorName.trim(),
+      visitorEmail: data.visitorEmail.trim(),
+      visitorPhone: (data.visitorPhone || "").trim(),
+      date: data.date,
+      time: data.time,
+      notes: (data.notes || "").trim(),
+      status: "pending", // 'pending' | 'confirmed' | 'cancelled'
+      createdAt: new Date().toISOString()
+    };
+    bookings.unshift(booking);
+    this.setItem(STORAGE_KEYS.BOOKINGS, bookings);
+    this.addLog("BOOKING", "POST", `/api/v1/bookings/${data.profileSlug} (${booking.date} ${booking.time})`, 201);
+    return booking;
+  }
+
+  updateBookingStatus(bookingId, status) {
+    const bookings = this.getItem(STORAGE_KEYS.BOOKINGS);
+    const idx = bookings.findIndex(b => b.id === bookingId);
+    if (idx < 0) return null;
+    bookings[idx].status = status;
+    this.setItem(STORAGE_KEYS.BOOKINGS, bookings);
+    return bookings[idx];
   }
 }
 
