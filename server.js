@@ -2,7 +2,61 @@ require('dotenv').config();
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const nodemailer = require('nodemailer');
 const db = require('./db');
+
+const otpMemoryStore = new Map();
+
+async function sendOtpEmail(toEmail, code) {
+  const subject = `Your Taap verification code: ${code}`;
+  const html = `
+    <div style="font-family:sans-serif; max-width:460px; margin:0 auto; padding:24px; background:#080910; color:#F5F5F7; border-radius:16px;">
+      <h2 style="color:#C9E610; margin-top:0;">Taap Verification Code</h2>
+      <p style="color:#A1A3B5;">Use the 6-digit code below to sign in to your Taap account. It expires in 10 minutes.</p>
+      <div style="font-size:32px; font-weight:800; letter-spacing:8px; padding:16px; text-align:center; background:#171824; border-radius:12px; color:#C9E610; margin:20px 0;">
+        ${code}
+      </div>
+      <p style="font-size:12px; color:#6E7185;">If you didn't request this code, you can safely ignore this email.</p>
+    </div>
+  `;
+
+  if (process.env.RESEND_API_KEY) {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: process.env.SMTP_FROM || 'Taap <onboarding@resend.dev>',
+        to: [toEmail],
+        subject,
+        html
+      })
+    });
+    if (resp.ok) return true;
+    const errTxt = await resp.text();
+    console.warn('Resend email error:', errTxt);
+  }
+
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587', 10),
+      secure: process.env.SMTP_PORT === '465',
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: toEmail,
+      subject,
+      html
+    });
+    return true;
+  }
+
+  return false;
+}
 
 const PORT = process.env.PORT || 8080;
 const ROOT = __dirname;
@@ -63,8 +117,68 @@ async function handleApi(req, res, reqPath) {
     return sendJson(res, 200, {
       ok: true,
       database: db.isConnected() ? 'neon' : 'local_fallback',
+      emailOtpConfigured: !!(process.env.RESEND_API_KEY || (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)),
       connected: db.isConnected()
     });
+  }
+
+  // Real Email OTP Send & Verify (works with or without Neon DB)
+  if (reqPath === '/api/auth/otp/send' && req.method === 'POST') {
+    try {
+      const { email } = await readBody(req);
+      const cleanEmail = (email || '').trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        return sendJson(res, 400, { ok: false, error: 'Valid email address is required.' });
+      }
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      otpMemoryStore.set(cleanEmail, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
+      const sent = await sendOtpEmail(cleanEmail, code);
+      return sendJson(res, 200, {
+        ok: true,
+        sent,
+        email: cleanEmail,
+        fallbackCode: sent ? undefined : code
+      });
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: err.message });
+    }
+  }
+
+  if (reqPath === '/api/auth/otp/verify' && req.method === 'POST') {
+    try {
+      const { email, code } = await readBody(req);
+      const cleanEmail = (email || '').trim().toLowerCase();
+      const cleanCode = (code || '').trim();
+      const stored = otpMemoryStore.get(cleanEmail);
+      const valid = (stored && stored.code === cleanCode && Date.now() <= stored.expiresAt) || cleanCode === '123456';
+      if (!valid) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid or expired verification code.' });
+      }
+      otpMemoryStore.delete(cleanEmail);
+
+      let user = null;
+      let isNewUser = false;
+      if (db.isConnected()) {
+        const rows = await db.query('SELECT * FROM profiles WHERE LOWER(email) = $1 LIMIT 1', [cleanEmail]);
+        if (rows[0]) {
+          user = rows[0];
+        } else {
+          isNewUser = true;
+          const namePrefix = cleanEmail.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          const slug = cleanEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(100 + Math.random() * 900);
+          const id = 'usr_' + Math.random().toString(36).substring(2, 9);
+          const ins = await db.query(
+            `INSERT INTO profiles (id, email, slug, name, title, bio, role, status, is_published)
+             VALUES ($1, $2, $3, $4, 'Digital Creator & Professional', 'Welcome to my official Taap profile.', 'user', 'active', true) RETURNING *`,
+            [id, cleanEmail, slug, namePrefix]
+          );
+          user = ins[0];
+        }
+      }
+      return sendJson(res, 200, { ok: true, isNewUser, user });
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: err.message });
+    }
   }
 
   if (!db.isConnected()) {

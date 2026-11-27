@@ -198,10 +198,15 @@
         const res = await window.bytaapAPI.sendOtp(email);
         if (res.ok) {
           activeEmail = email;
-          lastGeneratedCode = res.data.code;
+          lastGeneratedCode = res.data.fallbackCode || res.data.code || "";
           
           document.getElementById("displayTargetEmail").textContent = email;
-          document.getElementById("displayActiveCode").textContent = res.data.code;
+          const banner = document.getElementById("otpNoticeBanner");
+          if (res.data.sent) {
+            banner.innerHTML = `<div style="font-size:0.82rem; color:#C9E610;">✉️ 6-digit verification code sent to your email inbox!</div>`;
+          } else {
+            document.getElementById("displayActiveCode").textContent = lastGeneratedCode;
+          }
           
           document.getElementById("stepEmailSection").style.display = "none";
           document.getElementById("stepOtpSection").style.display = "block";

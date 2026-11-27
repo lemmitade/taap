@@ -1465,9 +1465,6 @@ function renderNavAuth(containerId) {
       <a href="login.html" class="btn btn-ghost btn-sm" style="font-size:0.8rem; padding:6px 14px;">
         Sign In (OTP)
       </a>
-      <a href="editor.html" class="btn btn-primary btn-sm" style="font-size:0.8rem; padding:6px 14px;">
-        Build Profile
-      </a>
     `;
   }
 }

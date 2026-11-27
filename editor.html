@@ -1558,9 +1558,14 @@
       const res = await window.bytaapAPI.sendOtp(email);
       if (res.ok) {
         modalActiveEmail = email;
-        modalGeneratedCode = res.data.code;
+        modalGeneratedCode = res.data.fallbackCode || res.data.code || "";
         document.getElementById("modalDisplayEmail").textContent = email;
-        document.getElementById("modalDisplayCode").textContent = res.data.code;
+        const codeEl = document.getElementById("modalDisplayCode");
+        if (res.data.sent) {
+          codeEl.parentElement.parentElement.innerHTML = `<span style="font-size:0.8rem; color:#C9E610;">✉️ Verification code sent to your email inbox!</span>`;
+        } else {
+          codeEl.textContent = modalGeneratedCode;
+        }
         document.getElementById("modalStepEmail").style.display = "none";
         document.getElementById("modalStepOtp").style.display = "block";
       } else {

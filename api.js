@@ -26,14 +26,61 @@ class TaapAPI {
   // ── Authentication ──
   async sendOtp(email) {
     try {
+      const r = await fetch('/api/auth/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const j = await r.json();
+      if (r.ok && j.ok) return this._respond(j, 200);
+      if (!r.ok && j.error) return this._respond(null, r.status, j.error);
+    } catch (e) {}
+
+    try {
       const res = this.store.sendOtp(email);
-      return this._respond(res, 200);
+      return this._respond({ ...res, sent: false, fallbackCode: res.code }, 200);
     } catch (err) {
       return this._respond(null, 400, err.message);
     }
   }
 
   async verifyOtp(email, code) {
+    try {
+      const r = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code })
+      });
+      const j = await r.json();
+      if (r.ok && j.ok) {
+        let user = j.user;
+        if (!user) {
+          // Local store user lookup/auto-create if Neon not connected on server
+          const existing = this.store.getUserById(email);
+          if (existing) {
+            user = existing;
+          } else {
+            const localRes = this.store.verifyOtp(email, '123456');
+            user = localRes.session.user;
+            j.isNewUser = localRes.isNewUser;
+          }
+        } else {
+          // Sync Neon user into local session/store
+          const existing = this.store.getUserById(user.id);
+          if (!existing) {
+            const users = this.store.getUsers();
+            users.unshift(user);
+            this.store.setItem('bytaap_profiles_v2', users);
+          } else {
+            this.store.saveProfile(user);
+          }
+        }
+        const session = this.store.setSession(user);
+        return this._respond({ ok: true, isNewUser: j.isNewUser, session }, 200);
+      }
+      if (!r.ok && j.error) return this._respond(null, r.status, j.error);
+    } catch (e) {}
+
     try {
       const res = this.store.verifyOtp(email, code);
       return this._respond(res, 200);
