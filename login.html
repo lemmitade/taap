@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -131,15 +131,11 @@
         </p>
       </div>
 
-      <!-- Generated Code Banner -->
+      <!-- Email Sent Notice Banner (Never displays OTP code on screen) -->
       <div class="otp-banner" id="otpNoticeBanner">
-        <div style="font-size: 0.8125rem;">
-          <span style="color:var(--text-muted);">Verification Code:</span>
-          <strong id="displayActiveCode" style="color:#C9E610; font-size:1.1rem; letter-spacing:1px; margin-left:4px;"></strong>
+        <div style="font-size: 0.85rem; color:#C9E610;">
+          ✉️ A 6-digit verification code has been sent to your email inbox.
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="autoFillOtp()" style="font-size: 0.75rem; padding: 4px 10px;">
-          Auto-fill Code
-        </button>
       </div>
 
       <form id="otpForm" onsubmit="handleVerifyOtp(event)">
@@ -198,16 +194,7 @@
         const res = await window.bytaapAPI.sendOtp(email);
         if (res.ok) {
           activeEmail = email;
-          lastGeneratedCode = res.data.fallbackCode || res.data.code || "";
-          
           document.getElementById("displayTargetEmail").textContent = email;
-          const banner = document.getElementById("otpNoticeBanner");
-          if (res.data.sent) {
-            banner.innerHTML = `<div style="font-size:0.82rem; color:#C9E610;">✉️ 6-digit verification code sent to your email inbox!</div>`;
-          } else {
-            document.getElementById("displayActiveCode").textContent = lastGeneratedCode;
-          }
-          
           document.getElementById("stepEmailSection").style.display = "none";
           document.getElementById("stepOtpSection").style.display = "block";
           

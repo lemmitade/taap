@@ -709,9 +709,8 @@
       <div id="modalStepOtp" style="display:none;">
         <h2 style="font-size:1.35rem; font-weight:800; margin-bottom:6px;">Enter 6-Digit Code</h2>
         <p style="font-size:0.85rem; color:#A1A3B5; margin-bottom:12px;">Code sent to <strong id="modalDisplayEmail" style="color:#C9E610;"></strong></p>
-        <div style="background:rgba(201,230,16,0.1); padding:8px 12px; border-radius:8px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.8rem;">Code: <strong id="modalDisplayCode" style="color:#C9E610;"></strong></span>
-          <button type="button" class="btn btn-secondary btn-sm" style="font-size:0.72rem; padding:3px 8px;" onclick="document.getElementById('modalInputOtp').value=modalGeneratedCode;">Auto-fill</button>
+        <div style="background:rgba(201,230,16,0.1); padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:0.82rem; color:#C9E610;">
+          ✉️ Check your email inbox for the 6-digit verification code.
         </div>
         <input type="text" id="modalInputOtp" class="form-control" style="text-align:center; font-size:1.3rem; letter-spacing:4px; margin-bottom:14px;" maxlength="6" placeholder="••••••" />
         <button type="button" class="btn btn-primary" style="width:100%;" onclick="modalVerifyAndSave()">Verify & Continue</button>
@@ -1558,14 +1557,7 @@
       const res = await window.bytaapAPI.sendOtp(email);
       if (res.ok) {
         modalActiveEmail = email;
-        modalGeneratedCode = res.data.fallbackCode || res.data.code || "";
         document.getElementById("modalDisplayEmail").textContent = email;
-        const codeEl = document.getElementById("modalDisplayCode");
-        if (res.data.sent) {
-          codeEl.parentElement.parentElement.innerHTML = `<span style="font-size:0.8rem; color:#C9E610;">✉️ Verification code sent to your email inbox!</span>`;
-        } else {
-          codeEl.textContent = modalGeneratedCode;
-        }
         document.getElementById("modalStepEmail").style.display = "none";
         document.getElementById("modalStepOtp").style.display = "block";
       } else {

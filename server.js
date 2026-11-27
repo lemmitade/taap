@@ -133,11 +133,16 @@ async function handleApi(req, res, reqPath) {
       const code = Math.floor(100000 + Math.random() * 900000).toString();
       otpMemoryStore.set(cleanEmail, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
       const sent = await sendOtpEmail(cleanEmail, code);
+      if (!sent) {
+        return sendJson(res, 503, {
+          ok: false,
+          error: 'Email delivery is not configured yet. Add RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS to .env / Vercel Environment Variables.'
+        });
+      }
       return sendJson(res, 200, {
         ok: true,
-        sent,
-        email: cleanEmail,
-        fallbackCode: sent ? undefined : code
+        sent: true,
+        email: cleanEmail
       });
     } catch (err) {
       return sendJson(res, 500, { ok: false, error: err.message });
