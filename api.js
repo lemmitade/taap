@@ -42,6 +42,16 @@ class TaapAPI {
     return sess;
   }
 
+  async _safeJson(r) {
+    const txt = await r.text();
+    if (!txt) return { ok: false, error: `Empty server response (HTTP ${r.status})` };
+    try {
+      return JSON.parse(txt);
+    } catch (e) {
+      return { ok: false, error: `Invalid server response (HTTP ${r.status})` };
+    }
+  }
+
   async signup({ fullName, email, password, confirmPassword }) {
     try {
       const r = await fetch('/api/auth/signup', {
@@ -49,7 +59,7 @@ class TaapAPI {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fullName, email, password, confirmPassword })
       });
-      const j = await r.json();
+      const j = await this._safeJson(r);
       return this._respond(j.ok ? j : null, r.status, j.error || null);
     } catch (err) {
       return this._respond(null, 500, err.message);
@@ -63,7 +73,7 @@ class TaapAPI {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, purpose })
       });
-      const j = await r.json();
+      const j = await this._safeJson(r);
       return this._respond(j.ok ? j : null, r.status, j.error || null);
     } catch (err) {
       return this._respond(null, 500, err.message);
@@ -77,7 +87,7 @@ class TaapAPI {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email })
       });
-      const j = await r.json();
+      const j = await this._safeJson(r);
       return this._respond(j.ok ? j : null, r.status, j.error || null);
     } catch (err) {
       return this._respond(null, 500, err.message);
@@ -91,7 +101,7 @@ class TaapAPI {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, otp })
       });
-      const j = await r.json();
+      const j = await this._safeJson(r);
       if (r.ok && j.ok) {
         if (j.purpose === 'reset') {
           return this._respond(j, 200);
@@ -112,7 +122,7 @@ class TaapAPI {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       });
-      const j = await r.json();
+      const j = await this._safeJson(r);
       if (r.ok && j.ok) {
         const session = this._syncUserSession(j.user, j.token);
         return this._respond(session, 200);
@@ -148,7 +158,7 @@ class TaapAPI {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, otp, newPassword })
       });
-      const j = await r.json();
+      const j = await this._safeJson(r);
       return this._respond(j.ok ? j : null, r.status, j.error || null);
     } catch (err) {
       return this._respond(null, 500, err.message);
