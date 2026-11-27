@@ -117,7 +117,38 @@
 </head>
 <body>
 
-  <div class="admin-layout">
+  <!-- Admin Password Gate -->
+  <div id="adminAuthGate" style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--bg-primary);">
+    <div style="width:100%; max-width:420px; background:var(--bg-surface); border:1px solid var(--border); border-radius:20px; padding:32px; box-shadow:0 24px 60px rgba(0,0,0,0.45);">
+      <div style="text-align:center; margin-bottom:24px;">
+        <img src="assets/logo-white.png" alt="Taap" class="logo-img logo-img-dark" style="height:32px; margin:0 auto 10px;" />
+        <img src="assets/logo-dark.png" alt="Taap" class="logo-img logo-img-light" style="height:32px; margin:0 auto 10px;" />
+        <div style="font-size:0.72rem; color:#C9E610; text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Super Admin Access</div>
+        <h2 style="font-size:1.35rem; font-weight:800; margin-top:6px;">Sign in to Admin Console</h2>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:4px;">Enter your administrator credentials to continue.</p>
+      </div>
+
+      <div id="adminLoginError" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#fca5a5; padding:10px 12px; border-radius:10px; font-size:0.84rem; margin-bottom:14px;"></div>
+
+      <form onsubmit="handleAdminLogin(event)">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Admin Email</label>
+          <input type="email" id="adminLoginEmail" class="form-control" value="admin@taap.com" required autocomplete="username" />
+        </div>
+        <div class="form-group" style="margin-bottom:18px;">
+          <label class="form-label">Password</label>
+          <input type="password" id="adminLoginPassword" class="form-control" placeholder="Enter admin password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%;">Unlock Admin Console →</button>
+      </form>
+
+      <div style="text-align:center; margin-top:18px;">
+        <a href="index.html" style="font-size:0.82rem; color:var(--text-muted); text-decoration:none;">← Back to Homepage</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-layout" id="adminLayout" style="display:none;">
     <!-- Sidebar -->
     <aside class="admin-sidebar">
       <div style="margin-bottom: var(--space-6); padding: 0 8px;">
@@ -779,9 +810,44 @@
     // Check Admin Authentication
     function checkAdminAuth() {
       const sess = window.bytaapStore.getCurrentSession();
-      if (!sess || !sess.user || sess.user.role !== "admin") {
-        // Automatically switch to admin session for smooth preview if not logged in
-        window.bytaapStore.login("admin@taap.com", "admin");
+      const gate = document.getElementById("adminAuthGate");
+      const layout = document.getElementById("adminLayout");
+      const isAuthed = !!(sess && sess.user && sess.user.role === "admin" && sess.token);
+      if (gate) gate.style.display = isAuthed ? "none" : "flex";
+      if (layout) layout.style.display = isAuthed ? "flex" : "none";
+      return isAuthed;
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("adminLoginEmail").value.trim();
+      const password = document.getElementById("adminLoginPassword").value;
+      const errEl = document.getElementById("adminLoginError");
+      const btn = document.getElementById("adminLoginSubmitBtn");
+
+      errEl.style.display = "none";
+      btn.disabled = true;
+      const origText = btn.textContent;
+      btn.textContent = "Verifying...";
+
+      try {
+        const res = await window.bytaapAPI.login(email, password);
+        if (!res.ok || !res.data || !res.data.user) {
+          throw new Error(res.error || "Invalid email or password.");
+        }
+        if (res.data.user.role !== "admin") {
+          window.bytaapStore.logout();
+          throw new Error("Access denied. Super Admin privileges required.");
+        }
+        checkAdminAuth();
+        loadSupabaseConnectionUI();
+        refreshCurrentTab();
+      } catch (err) {
+        errEl.textContent = err.message || "Authentication failed.";
+        errEl.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
       }
     }
 
@@ -1581,7 +1647,7 @@
 
     function adminLogout() {
       window.bytaapStore.logout();
-      window.location.href = "login.html";
+      window.location.reload();
     }
 
     function saveSupabaseConnectionConfig() {
@@ -1620,9 +1686,10 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      checkAdminAuth();
-      loadSupabaseConnectionUI();
-      refreshCurrentTab();
+      if (checkAdminAuth()) {
+        loadSupabaseConnectionUI();
+        refreshCurrentTab();
+      }
     });
   </script>
 </body>
