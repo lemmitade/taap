@@ -515,14 +515,6 @@ async function handleApi(req, res, reqPath) {
       if (!match && user.password_hash) {
         match = await bcrypt.compare(password, user.password_hash);
       }
-      if (!match && user.role === 'admin' && !user.password_hash && !process.env.ADMIN_PASSWORD) {
-        const fallback = 'TaapAdmin@2026!';
-        if (password === fallback) {
-          match = true;
-          const hashed = await bcrypt.hash(fallback, 10);
-          await db.query('UPDATE profiles SET password_hash = $1, email_verified = true WHERE id = $2', [hashed, user.id]);
-        }
-      }
 
       if (!match) {
         return sendJson(res, 401, {
