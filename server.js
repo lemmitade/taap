@@ -94,6 +94,8 @@ async function sendOtpEmail(toEmail, code) {
     </div>
   `;
 
+  let lastProviderError = null;
+
   if (process.env.RESEND_API_KEY) {
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -110,7 +112,14 @@ async function sendOtpEmail(toEmail, code) {
       })
     });
     if (resp.ok) return true;
-    console.warn('Resend email error:', await resp.text());
+    const errText = await resp.text();
+    console.warn('Resend email error:', errText);
+    try {
+      const parsed = JSON.parse(errText);
+      lastProviderError = parsed.message || errText;
+    } catch (_) {
+      lastProviderError = errText;
+    }
   }
 
   if (process.env.BREVO_API_KEY) {
@@ -130,7 +139,9 @@ async function sendOtpEmail(toEmail, code) {
       })
     });
     if (resp.ok) return true;
-    console.warn('Brevo email error:', await resp.text());
+    const errText = await resp.text();
+    console.warn('Brevo email error:', errText);
+    lastProviderError = errText;
   }
 
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
@@ -148,6 +159,12 @@ async function sendOtpEmail(toEmail, code) {
       html
     });
     return true;
+  }
+
+  if (lastProviderError) {
+    const err = new Error(`Email delivery failed: ${lastProviderError}`);
+    err.status = 502;
+    throw err;
   }
 
   return false;
@@ -210,7 +227,13 @@ async function issueOtpForEmail({ email, purpose, pendingName = null, pendingPas
     [id, email, otpHash, purpose, pendingName, pendingPasswordHash, ip]
   );
 
-  const sent = await sendOtpEmail(email, otp);
+  let sent = false;
+  try {
+    sent = await sendOtpEmail(email, otp);
+  } catch (sendErr) {
+    await db.query('DELETE FROM email_otps WHERE id = $1', [id]);
+    throw sendErr;
+  }
   if (!sent) {
     // Clean up unsent OTP so user isn't locked out by cooldown
     await db.query('DELETE FROM email_otps WHERE id = $1', [id]);
